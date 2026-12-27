@@ -16,6 +16,8 @@ process.env.API_RATE_LIMIT_PER_MINUTE = '10000';
 process.env.LOGIN_RATE_LIMIT_PER_MINUTE = '1000';
 process.env.LOGIN_ACCOUNT_LIMIT = '4';
 process.env.LOG_REQUESTS = 'true';
+// Attachments are off by default; the isolation sweep must reach the route itself.
+process.env.ATTACHMENTS_ENABLED = 'true';
 
 import { Db } from '../../src/common/db';
 import { build, openapi } from '../../src/main';
