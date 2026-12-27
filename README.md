@@ -60,6 +60,7 @@ The API journey creates a disposable fictional workspace and exercises both bloc
 | `frontend/src` | Role workspaces, administration, evidence views and record commands |
 | `backend/src/modules` | Session lifecycle, project authorization, workflows, gate calculations and reports |
 | `backend/prisma` | Schema, migrations and local fixture seed |
+| `testing/postman` | Postman collections for each API module; see its README |
 | `docs/requirements` | Original SRS, UI handoff and prototype |
 | `docs/quality/source` | Original test strategy, plan and workbooks |
 | `docs/implementation-progress/requirements.csv` | Requirement descriptions, acceptance criteria, mappings and implementation disposition |

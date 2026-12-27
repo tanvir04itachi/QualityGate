@@ -423,3 +423,37 @@ M	backend/test/db/api.db.spec.ts
 D  .github/workflows/developer.yml
 M  testing/reports/developer/backend-completion.md
 
+2026-12-27T16:43:43+00:00  Git commit f0eaf46b66821a1f092714bd29ddeeb3fa06a9b1
+chore: remove the GitHub Actions workflow
+D	.github/workflows/developer.yml
+M	testing/reports/developer/backend-completion.md
+
+2026-12-27T17:06:31+00:00  Add Postman collections for each API module with a Newman runner and guide
+M  README.md
+A  testing/postman/QualityGate-local.postman_environment.json
+A  testing/postman/README.md
+A  testing/postman/collections/01-health.postman_collection.json
+A  testing/postman/collections/02-authentication.postman_collection.json
+A  testing/postman/collections/03-account-security.postman_collection.json
+A  testing/postman/collections/04-organization-and-members.postman_collection.json
+A  testing/postman/collections/05-platform-administration.postman_collection.json
+A  testing/postman/collections/06-projects-and-modules.postman_collection.json
+A  testing/postman/collections/07-requirements.postman_collection.json
+A  testing/postman/collections/08-test-plans.postman_collection.json
+A  testing/postman/collections/09-test-cases.postman_collection.json
+A  testing/postman/collections/10-case-import.postman_collection.json
+A  testing/postman/collections/11-builds-and-environments.postman_collection.json
+A  testing/postman/collections/12-test-execution.postman_collection.json
+A  testing/postman/collections/13-defects.postman_collection.json
+A  testing/postman/collections/14-releases-and-gates.postman_collection.json
+A  testing/postman/collections/15-automation-results.postman_collection.json
+A  testing/postman/collections/16-integrations.postman_collection.json
+A  testing/postman/collections/17-dashboards-and-traceability.postman_collection.json
+A  testing/postman/collections/18-regression.postman_collection.json
+A  testing/postman/collections/19-reports-and-exports.postman_collection.json
+A  testing/postman/collections/20-attachments.postman_collection.json
+A  testing/postman/collections/21-comments-and-notifications.postman_collection.json
+A  testing/postman/collections/22-audit.postman_collection.json
+A  testing/postman/collections/23-public-reports.postman_collection.json
+A  testing/postman/run.mjs
+
