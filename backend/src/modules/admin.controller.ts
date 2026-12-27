@@ -133,7 +133,12 @@ export class AdminController{
       const existing=await tx.user.findUnique({where:{email:v.email},include:{memberships:{where:{orgId:o}}}});
       if(existing){
         // FR-02-02: an existing account joins through a link that only that signed-in identity can accept.
-        if(existing.memberships.length)throw new ConflictException('This account is already a member.');
+        if(existing.memberships.length){
+          // FR-02-02: someone who never accepted gets a replacement link; the earlier link stops working.
+          if(existing.active||existing.passwordHash||!existing.memberships[0].active)throw new ConflictException('This account is already a member.');
+          await tx.ticket.deleteMany({where:{userId:existing.id,kind:'invite'}});
+          await tx.ticket.create({data:{hash:digest(token),userId:existing.id,kind:'invite',expiresAt}});await orgEvent(tx,o,r.actor.id,'Invitation issued',existing.id);return 'invite';
+        }
         await tx.ticket.deleteMany({where:{userId:existing.id,kind:'join',data:{path:['orgId'],equals:o}}});
         await tx.ticket.create({data:{hash:digest(token),userId:existing.id,kind:'join',expiresAt,data:{orgId:o}}});await orgEvent(tx,o,r.actor.id,'Invitation issued',existing.id);return 'join';
       }

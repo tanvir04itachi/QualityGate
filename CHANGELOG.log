@@ -457,3 +457,48 @@ A  testing/postman/collections/22-audit.postman_collection.json
 A  testing/postman/collections/23-public-reports.postman_collection.json
 A  testing/postman/run.mjs
 
+2026-12-27T17:10:03+00:00  Git commit 350d35331bec4717cfe60b42022552ae67458f27
+test: add Postman collections for every API module
+M	README.md
+A	testing/postman/QualityGate-local.postman_environment.json
+A	testing/postman/README.md
+A	testing/postman/collections/01-health.postman_collection.json
+A	testing/postman/collections/02-authentication.postman_collection.json
+A	testing/postman/collections/03-account-security.postman_collection.json
+A	testing/postman/collections/04-organization-and-members.postman_collection.json
+A	testing/postman/collections/05-platform-administration.postman_collection.json
+A	testing/postman/collections/06-projects-and-modules.postman_collection.json
+A	testing/postman/collections/07-requirements.postman_collection.json
+A	testing/postman/collections/08-test-plans.postman_collection.json
+A	testing/postman/collections/09-test-cases.postman_collection.json
+A	testing/postman/collections/10-case-import.postman_collection.json
+A	testing/postman/collections/11-builds-and-environments.postman_collection.json
+A	testing/postman/collections/12-test-execution.postman_collection.json
+A	testing/postman/collections/13-defects.postman_collection.json
+A	testing/postman/collections/14-releases-and-gates.postman_collection.json
+A	testing/postman/collections/15-automation-results.postman_collection.json
+A	testing/postman/collections/16-integrations.postman_collection.json
+A	testing/postman/collections/17-dashboards-and-traceability.postman_collection.json
+A	testing/postman/collections/18-regression.postman_collection.json
+A	testing/postman/collections/19-reports-and-exports.postman_collection.json
+A	testing/postman/collections/20-attachments.postman_collection.json
+A	testing/postman/collections/21-comments-and-notifications.postman_collection.json
+A	testing/postman/collections/22-audit.postman_collection.json
+A	testing/postman/collections/23-public-reports.postman_collection.json
+A	testing/postman/run.mjs
+
+2026-12-27T17:41:46+00:00  Add P0 backend tests; fix stale approval evidence, automation mapping, invitation reissue and email trimming
+M  backend/package.json
+M  backend/src/common/validation.ts
+M  backend/src/modules/admin.controller.ts
+M  backend/src/modules/workflow.service.ts
+M  backend/test/db/acceptance.db.spec.ts
+A  backend/test/db/journey.ts
+A  backend/test/db/p0-automation-reporting.db.spec.ts
+A  backend/test/db/p0-design-execution.db.spec.ts
+A  backend/test/db/p0-identity.db.spec.ts
+A  backend/test/db/p0-release-gates.db.spec.ts
+M  docs/implementation-progress/requirements.csv
+M  docs/quality/known-limitations.md
+A  testing/reports/developer/backend-p0.md
+

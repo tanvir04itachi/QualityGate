@@ -1,75 +1,15 @@
 /** Lane D — SRS §12.3 high-risk scenarios at service level. Not a substitute for the independent Lane U runs. */
-import { randomBytes } from 'node:crypto';
-import { Item } from '@prisma/client';
-import { testDatabaseUrl } from './database';
-import { as, createProject, Fixture } from './project';
-
-process.env.DATABASE_URL = testDatabaseUrl();
-process.env.JWT_SECRET ||= randomBytes(32).toString('hex');
-
-import { Db } from '../../src/common/db';
+import { harness, Journey } from './journey';
+import { as, createProject } from './project';
 import { AdminController } from '../../src/modules/admin.controller';
-import { Command, Kind } from '../../src/modules/catalog';
 import { IntegrationsController } from '../../src/modules/integrations.controller';
 import { PublicController } from '../../src/modules/public.controller';
 import { fields } from '../../src/modules/readiness';
-import { WorkflowService } from '../../src/modules/workflow.service';
 import { seedWorkspace } from '../../src/modules/workspaces/seed';
 
-let db: Db;
-let flow: WorkflowService;
-beforeAll(() => {
-  db = new Db();
-  flow = new WorkflowService(db);
-});
+const { db, flow, read, create, act, approve, journey } = harness();
 afterAll(() => db.$disconnect());
 
-const roles = ['DEV', 'QA', 'QL', 'RM', 'PM', 'AE'];
-const read = (id: string) => db.item.findUniqueOrThrow({ where: { id } });
-const create = (w: Fixture, role: string, kind: Kind, title: string, data: object) => flow.mutate(w.id, w.people[role], undefined, null, c => flow.create(c, kind, { title, data })) as Promise<Item>;
-const act = async (w: Fixture, role: string, id: string, action: string, input: Partial<Command> = {}, key?: string) => {
-  const item = await read(id);
-  const v = { action, revision: item.revision, ...input };
-  return flow.mutate(w.id, w.people[role], key, v, c => flow.command(c, item.kind as Kind, id, v)) as Promise<Item>;
-};
-const approve = async (w: Fixture, author: string, id: string) => {
-  await act(w, author, id, 'submit');
-  return act(w, 'QL', id, 'approve', { notes: 'Reviewed' });
-};
-
-/** Everything is created through the real commands, up to a release in Testing with one passed slot. */
-async function journey() {
-  const w = await createProject(db, roles);
-  const env = await create(w, 'PM', 'environments', 'QA', {});
-  const build = await create(w, 'DEV', 'builds', 'RC1', {});
-  await act(w, 'DEV', build.id, 'deploy', { environmentId: env.id });
-  const policy = await create(w, 'QL', 'policies', 'Policy', { passRate: 95, completion: 100, design: 100, high: 0 });
-  await act(w, 'QL', policy.id, 'publish');
-  const req = await create(w, 'PM', 'requirements', 'Req', { acceptance: 'v1' });
-  await approve(w, 'PM', req.id);
-  const test = await create(w, 'QA', 'cases', 'Case', { steps: 'v1', expected: 'x' });
-  await approve(w, 'QA', test.id);
-  await act(w, 'QA', test.id, 'link', { requirementId: req.id });
-  const plan = await create(w, 'PM', 'plans', 'Plan', { objective: 'x', requirements: [req.id] });
-  await approve(w, 'PM', plan.id);
-  await act(w, 'PM', plan.id, 'activate');
-  const cycle = await create(w, 'QL', 'cycles', 'Cycle', { planId: plan.id, buildId: build.id, environmentId: env.id });
-  const slot = await create(w, 'QL', 'slots', 'Slot', { caseId: test.id, cycleId: cycle.id, assigneeId: w.people.QA, category: 'Functional', mandatory: true });
-  await act(w, 'QL', cycle.id, 'start');
-  await act(w, 'QA', slot.id, 'record', { outcome: 'Passed', notes: 'ok' });
-  const release = await create(w, 'PM', 'releases', 'Release', { version: '1.0' });
-  await act(w, 'PM', release.id, 'develop');
-  await act(w, 'PM', release.id, 'baseline', { buildId: build.id, environmentId: env.id, policyId: policy.id, requirements: [req.id], slots: [slot.id] });
-  await act(w, 'QL', release.id, 'test');
-  const authorize = async () => {
-    for (const [role, action] of [['QL', 'evaluate'], ['QL', 'review'], ['QL', 'signoff'], ['RM', 'authorize']]) await act(w, role, release.id, action);
-  };
-  const invalidated = async () => {
-    const d = fields(await read(release.id));
-    return [(await read(release.id)).state, d.authorization, d.decisions.map((x: { status: string }) => x.status)];
-  };
-  return { w, env, build, policy, req, test, plan, cycle, slot, release, authorize, invalidated };
-}
 const lost = ['Testing', null, ['Invalidated', 'Invalidated']];
 
 describe('Revisions and review', () => {
@@ -155,10 +95,10 @@ describe('Release authorization', () => {
   });
 
   it.each([
-    ['AT-23 a new policy', async (j: Awaited<ReturnType<typeof journey>>) => { const p = await create(j.w, 'QL', 'policies', 'Next', { passRate: 90, completion: 100, design: 100, high: 0 }); await act(j.w, 'QL', p.id, 'publish'); }],
-    ['AT-42 a retired environment', (j: Awaited<ReturnType<typeof journey>>) => act(j.w, 'PM', j.env.id, 'deactivate')],
-    ['AT-24 an unavailable candidate', (j: Awaited<ReturnType<typeof journey>>) => act(j.w, 'DEV', j.build.id, 'unavailable', { notes: 'x' })],
-    ['FR-07-08 a reopened cycle', async (j: Awaited<ReturnType<typeof journey>>) => { await act(j.w, 'QL', j.cycle.id, 'close', { notes: 'x' }); await j.authorize(); await act(j.w, 'QL', j.cycle.id, 'reopen', { notes: 'x' }); }],
+    ['AT-23 a new policy', async (j: Journey) => { const p = await create(j.w, 'QL', 'policies', 'Next', { passRate: 90, completion: 100, design: 100, high: 0 }); await act(j.w, 'QL', p.id, 'publish'); }],
+    ['AT-42 a retired environment', (j: Journey) => act(j.w, 'PM', j.env.id, 'deactivate')],
+    ['AT-24 an unavailable candidate', (j: Journey) => act(j.w, 'DEV', j.build.id, 'unavailable', { notes: 'x' })],
+    ['FR-07-08 a reopened cycle', async (j: Journey) => { await act(j.w, 'QL', j.cycle.id, 'close', { notes: 'x' }); await j.authorize(); await act(j.w, 'QL', j.cycle.id, 'reopen', { notes: 'x' }); }],
   ] as [string, (j: any) => Promise<unknown>][])('%s invalidates the authorization, and deployment fails', async (_name, change) => {
     const j = await journey();
     await j.authorize();

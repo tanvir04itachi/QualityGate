@@ -75,8 +75,11 @@ async function event(c: Context, action: string, item: Item, reason?: string | n
 
 const pendingReleaseStates = ['Ready for QA', 'Testing', 'QA Review', 'Release Review', 'Authorized'];
 
-/** BR-09 / FR-12-05: a material evidence change increments readiness and invalidates pending decisions. */
-async function invalidate(c: Context, item: Item) {
+/**
+ * BR-09 / FR-12-05: a material evidence change increments readiness and invalidates pending decisions.
+ * `requirementId` names the requirement whose trace link to this case was just added or removed.
+ */
+async function invalidate(c: Context, item: Item, requirementId?: string) {
   if (!['requirements', 'cases', 'slots', 'defects', 'policies', 'builds', 'environments', 'cycles'].includes(item.kind)) return;
   const pending = await c.tx.item.findMany({ where: { projectId: c.projectId, kind: 'releases', state: { in: pendingReleaseStates } }, orderBy: { id: 'asc' } });
   for (const release of pending) {
@@ -92,7 +95,12 @@ async function invalidate(c: Context, item: Item) {
     const scopedEvidence =
       ['cycles', 'cases'].includes(item.kind) &&
       (await c.tx.item.count({ where: { projectId: c.projectId, id: { in: d.slots || [] }, data: { path: [item.kind === 'cycles' ? 'cycleId' : 'caseId'], equals: item.id } } })) > 0;
-    if (!relevant && !scopedEvidence) continue;
+    // A case outside the slots still counts when it traces to a scoped requirement: links are part of the evidence.
+    const scoped = (d.requirements || []).map((r: Fields) => r.id) as string[];
+    const traced =
+      item.kind === 'cases' &&
+      ((!!requirementId && scoped.includes(requirementId)) || (await c.tx.link.count({ where: { projectId: c.projectId, sourceId: item.id, targetId: { in: scoped }, removedAt: null } })) > 0);
+    if (!relevant && !scopedEvidence && !traced) continue;
     const reason = 'Evidence changed · ' + item.key;
     const saved = await save(c, release, reason, ['Ready for QA', 'Testing'].includes(release.state) ? release.state : 'Testing', {
       ...invalidateDecisions(d, reason),
@@ -511,7 +519,7 @@ export class WorkflowService {
           check(req.state === 'Approved', 'Choose an approved requirement.');
           await this.addLink(c, i, req);
           await event(c, 'Requirement linked · ' + req.key, i);
-          await invalidate(c, i);
+          await invalidate(c, i, req.id);
           return i;
         }
         case 'unlink': {
@@ -521,7 +529,7 @@ export class WorkflowService {
           const removed = await c.tx.link.updateMany({ where: { projectId: c.projectId, sourceId: i.id, targetId: req.id, removedAt: null }, data: { removedAt: new Date(), removedBy: c.actor } });
           check(removed.count, 'This case is not linked to that requirement.');
           await event(c, 'Requirement unlinked · ' + req.key, i, reason());
-          await invalidate(c, i);
+          await invalidate(c, i, req.id);
           return i;
         }
         case 'confirm': {
@@ -946,6 +954,11 @@ export class WorkflowService {
     check(entry && !d.accepted?.[entry.name], 'Choose an unaccepted result.');
     const match = (d.matches as Record<string, Fields> | undefined)?.[entry.name];
     check(!match || !['quarantined', 'ambiguous', 'stale'].includes(match.status), 'Quarantined results cannot be accepted.');
+    // FR-15-03 / BR-13: where a mapping exists, only the mapped case version may receive the result.
+    const mappings = await c.tx.item.findMany({
+      where: { projectId: c.projectId, kind: 'mappings', state: 'Active', AND: [{ data: { path: ['externalName'], equals: entry.name } }, { data: { path: ['provider'], equals: d.provider } }] },
+    });
+    check(mappings.every(m => fields(m).caseId === test.id && fields(m).caseRevision === test.revision), 'This external test is mapped to a different case version.');
     check(
       f.category === 'Automation' && cycle.state === 'Active' && test.state === 'Approved' && test.revision === f.caseRevision && f.buildId === d.buildId && f.environmentId === d.environmentId,
       'Mapping must match current approved case, candidate, environment and automation slot.',
@@ -1063,7 +1076,8 @@ export class WorkflowService {
         }
         if (v.action === 'authorize' || v.action === 'deploy') {
           const s = d.signoff as Fields | null;
-          check(s && s.readiness === d.readiness, 'Current independent sign-off required.');
+          // BR-20 / §6.6: a decision holds only for the exact evidence it was made on, even after a re-evaluation.
+          check(s && s.readiness === d.readiness && s.fingerprint === fresh.fingerprint, 'Current independent sign-off required.');
           const qa = [s.actor, s.delegatedFrom].filter(Boolean);
           check(!qa.includes(c.actor) && !(who.delegatedFrom && qa.includes(who.delegatedFrom)), 'Current independent sign-off required.');
           await authorityHolds(c, s, 'QL');
@@ -1074,7 +1088,7 @@ export class WorkflowService {
         }
         if (v.action === 'deploy') {
           const a = d.authorization as Fields | null;
-          check(a && a.readiness === d.readiness, 'Current authorization required.');
+          check(a && a.readiness === d.readiness && a.fingerprint === fresh.fingerprint, 'Current authorization required.');
           await authorityHolds(c, a, 'RM');
           d.finalReport = fresh;
           d.deployment = { ...decision, notes: reason() };
