@@ -415,3 +415,11 @@ A	testing/security/session-boundaries.mjs
 2026-12-27T16:42:57+00:00  Make the tenant isolation sweep independent of local attachment settings
 M  backend/test/db/api.db.spec.ts
 
+2026-12-27T16:42:58+00:00  Git commit d3045d4e4cb940100b33989dd4e1d7505c59faeb
+test: make the tenant isolation sweep independent of local settings
+M	backend/test/db/api.db.spec.ts
+
+2026-12-27T16:43:42+00:00  Remove the GitHub Actions workflow; checks run locally
+D  .github/workflows/developer.yml
+M  testing/reports/developer/backend-completion.md
+

@@ -38,7 +38,7 @@ Build: uncommitted working tree, 2026-12-27. Local PostgreSQL 18. Migration `202
 - Public release list, field-level validation errors, and the current revision on a stale write (§8).
 - Evidence package with distribution, defects, limitations and stale marking; RTM and audit exports state their context and range (FR-16-05, FR-09-06, FR-18-06).
 - Mappings flagged when their case is revised (FR-06-10). Project settings for default dataset and defect evidence are applied (FR-03-07).
-- Generated OpenAPI contract, checked in CI.
+- Generated OpenAPI contract, checked with `npm --prefix backend run openapi:check`.
 
 ## Defects found and fixed
 
