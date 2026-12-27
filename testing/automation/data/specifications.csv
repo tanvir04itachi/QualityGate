@@ -1,0 +1,357 @@
+Automation case ID,Module,Automation scenario,Priority,Phase,Variants,Smoke variants,Independent variant titles,Proposed spec file,Page object(s),Run sets (primary),Implementation status,Actor / role,SRS trace IDs,Plan scenario families,Automation scope,Implementation notes
+AUT-QG-01-001,Authentication & Account Management,Owner bootstrap and invite-only registration,P0,M,3,0,"V01 Bootstrap owner on clean installation
+V02 Reject invalid or duplicate normalized email
+V03 No unrestricted registration",testing/automation/tests/modules/auth-001.spec.ts,AuthPage,modules,Designed,"Owner / invited QA, Invited QA, Visitor",BR-01; FR-01-01,SC-01-01,Automate UI,
+AUT-QG-01-002,Authentication & Account Management,Sign-in credential and account-state matrix,P0,M,3,1,"V01 Sign in with active credentials
+V02 Reject invalid sign-in without account disclosure
+V03 Suspended user cannot authenticate",testing/automation/tests/modules/auth-002.spec.ts,AuthPage,"smoke, modules",Designed,"QA, Visitor, Suspended user",AT-01; FR-01-02; FR-01-07,"SC-01-02, SC-01-05",Automate UI,
+AUT-QG-01-003,Authentication & Account Management,Password validation and exact character preservation,P0,M,2,0,"V01 Password minimum and maximum acceptance
+V02 Spaces are preserved in password",testing/automation/tests/modules/auth-003.spec.ts,AuthPage,modules,Designed,Invited QA,FR-01-03; NFR-02,"SC-01-01, SC-01-08",Automate UI,
+AUT-QG-01-004,Authentication & Account Management,"Session termination, expiry and concurrency",P0,M,3,1,"V01 Logout terminates protected access
+V02 Expired and revoked session handling
+V03 Concurrent session refresh is safe",testing/automation/tests/modules/auth-004.spec.ts,AuthPage,"smoke, roles, modules",Designed,QA,AT-01; AT-34; FR-01-04; NFR-02; NFR-03,"SC-01-03, SC-01-08",Variant-specific: see Automation Variants,
+AUT-QG-01-005,Authentication & Account Management,Recovery privacy and single-use reset link,P0,M,3,0,"V01 Recovery privacy
+V02 Use valid single-use recovery link
+V03 Expired, malformed or reused reset link",testing/automation/tests/modules/auth-005.spec.ts,AuthPage,modules,Designed,"Visitor, QA",FR-01-05; NFR-03,SC-01-04,Fixture-dependent UI,
+AUT-QG-01-007,Authentication & Account Management,Password change and own-profile authorization,P0,M,2,0,"V01 Change password requires correct current secret
+V02 Cannot edit another profile",testing/automation/tests/modules/auth-007.spec.ts,AuthPage,"modules, roles",Designed,QA,BR-01; FR-01-06,SC-01-05,Automate UI,
+AUT-QG-01-008,Authentication & Account Management,Suspend and restore authorized account or membership,P0,M,1,0,V01 Suspend and restore authorized account or membership,testing/automation/tests/roles/auth-008.spec.ts,AuthPage,roles,Designed,PA / OA / QA,AT-01; BR-01; FR-01-07,"SC-01-02, SC-01-05",Automate UI,
+AUT-QG-01-009,Authentication & Account Management,Public demo permitted roles and simulator restrictions,P0,M,3,0,"V01 Demo entry offers only approved role identities
+V02 Public demo restrictions across operations
+V03 Simulated confirmation only, no external action",testing/automation/tests/roles/auth-009.spec.ts,AuthPage,roles,Designed,"Visitor, Demo visitor, Demo RM",AT-43; DEMO-02; DEMO-03; DEMO-06; FR-01-08,SC-01-06,Automate UI,
+AUT-QG-01-011,Authentication & Account Management,Safe local login throttling feedback,P0,M,1,0,V01 Safe local login throttling feedback,testing/automation/tests/modules/auth-011.spec.ts,AuthPage,modules,Designed,Visitor,FR-01-02; FR-01-04; NFR-04,"SC-01-02, SC-01-03, SC-01-08",Fixture-dependent UI,
+AUT-QG-01-012,Authentication & Account Management,"Demo seed, isolated contexts and reset",P0,M,3,1,"V01 Seeded recruiter project accurately labeled
+V02 Two recruiter sessions and isolated role actors
+V03 Reset affects only current demo",testing/automation/tests/modules/auth-012.spec.ts,AuthPage,"smoke, roles, modules",Designed,"Visitor, Demo A / Demo B",AT-33; DEMO-01; DEMO-02; DEMO-05; FR-01-08,SC-01-06,Automate UI,
+AUT-QG-01-013,Authentication & Account Management,"Demo expiry, cap and safe fallback",P0,M,2,0,"V01 Demo lifetime and cap feedback
+V02 Demo fallback and free-cost safety",testing/automation/tests/modules/auth-013.spec.ts,AuthPage,modules,Designed,"Demo visitor, Visitor",BR-24; DEMO-04; DEMO-08; FR-01-08; NFR-18,SC-01-06,Variant-specific: see Automation Variants,
+AUT-QG-01-015,Authentication & Account Management,E2E-13: Complete isolated recruiter story,P0,M,1,0,V01 E2E-13: Complete isolated recruiter story,testing/automation/tests/release/auth-015.spec.ts,AuthPage + journey page objects,release,Designed,Demo QA / DEV / RM / QL,DEMO-09; E2E-13; FR-01-02; FR-01-04; FR-01-08,"SC-01-02, SC-01-03, SC-01-06, SC-01-08",Automate UI,
+AUT-QG-02-002,Organization & Workspace Management,Suspended organization blocks mutation,P0,M,1,0,V01 Suspended organization blocks mutation,testing/automation/tests/modules/workspace-002.spec.ts,WorkspacePage,modules,Designed,PA / OA,FR-02-01,SC-02-01,Automate UI,
+AUT-QG-02-003,Organization & Workspace Management,Invitation acceptance and lifecycle matrix,P0,M,2,0,"V01 Create and accept eligible invitation
+V02 Wrong user, expired, and reused invitation",testing/automation/tests/modules/workspace-003.spec.ts,WorkspacePage,modules,Designed,"OA / invited QA, OA / visitor",FR-02-02,SC-02-02,Variant-specific: see Automation Variants,
+AUT-QG-02-004,Organization & Workspace Management,Project grant and role authorization matrix,P0,M,3,0,"V01 Grant and revoke project role
+V02 Non-OA cannot grant roles
+V03 Foreign tenant membership cannot be assigned",testing/automation/tests/roles/workspace-004.spec.ts,WorkspacePage,roles,Designed,"OA, PM / QA / DEV",BR-01; FR-02-03,SC-02-03,Automate UI,
+AUT-QG-02-005,Organization & Workspace Management,"Workspace switch, revocation and history",P0,M,3,1,"V01 Switch project with different role and filters
+V02 Revoked workspace cannot reopen
+V03 Deactivate member without deleting history",testing/automation/tests/modules/workspace-005.spec.ts,WorkspacePage,"smoke, roles, modules",Designed,"U-MULTI, Revoked user, OA / QA",BR-04; FR-02-04; FR-02-07; NFR-01,"SC-02-04, SC-02-06",Automate UI,
+AUT-QG-02-006,Organization & Workspace Management,Workspace and membership scope/role controls,P0,M,3,0,"V01 Foreign route search file and export denied
+V02 Organizations and Members: tenant-isolated navigation and scoped details
+V03 Organizations and Members: role-specific authorized and restricted controls",testing/automation/tests/roles/workspace-006.spec.ts,WorkspacePage,roles,Designed,"U-B, U-OA-A / U-B, U-OA-A / U-B / non-OA",AT-02; BR-01; FR-02-01; FR-02-02; FR-02-03; FR-02-04; FR-02-05; NFR-01,"SC-02-01, SC-02-02, SC-02-03, SC-02-04",Automate UI,
+AUT-QG-02-007,Organization & Workspace Management,"Last-active-OA invariant, sequential and concurrent",P0,M,2,0,"V01 Prevent demoting final active OA
+V02 Two concurrent administrator removals",testing/automation/tests/modules/workspace-007.spec.ts,WorkspacePage,modules,Designed,"OA, OA-A / OA-A2",AT-03; FR-02-06,SC-02-05,Variant-specific: see Automation Variants,
+AUT-QG-02-008,Organization & Workspace Management,Scoped permission template safety,P0,E,2,0,"V01 Create scoped permission template
+V02 Template cannot grant platform or bypass independence",testing/automation/tests/modules/workspace-008.spec.ts,WorkspacePage,modules,Designed,"OA, OA / mixed role",BR-06; FR-02-08,SC-02-07,Automate UI,
+AUT-QG-02-009,Organization & Workspace Management,E2E-07: Cross-tenant journey,P0,M,1,0,V01 E2E-07: Cross-tenant journey,testing/automation/tests/release/workspace-009.spec.ts,WorkspacePage + journey page objects,release,Designed,QA-A / U-B / OA,BR-01; E2E-07; FR-02-04; FR-02-05; FR-02-07,"SC-02-04, SC-02-06",Automate UI,
+AUT-QG-03-001,Project Management,"Project creation, uniqueness and role restrictions",P0,M,4,0,"V01 Create project Draft and assign PM
+V02 Project key uniqueness scoped by organization
+V03 PM cannot create unrelated project
+V04 Concurrent unique project key creation",testing/automation/tests/modules/projects-001.spec.ts,ProjectsPage,"modules, roles",Designed,"OA, PM, OA-A / OA-A2",BR-02; FR-03-01; NFR-05,SC-03-01,Variant-specific: see Automation Variants,
+AUT-QG-03-002,Project Management,Project members require eligible grant,P0,M,1,0,V01 Project members require eligible grant,testing/automation/tests/roles/projects-002.spec.ts,ProjectsPage,roles,Designed,OA / QA,FR-03-02,SC-03-02,Automate UI,
+AUT-QG-03-007,Project Management,Scoped project navigation and role controls,P0,M,2,0,"V01 Projects and Overview: tenant-isolated navigation and scoped details
+V02 Projects and Overview: role-specific authorized and restricted controls",testing/automation/tests/roles/projects-007.spec.ts,ProjectsPage,roles,Designed,"U-PM-A / U-B, U-PM-A / U-B / U-ST-A",BR-01; FR-03-01; FR-03-02; FR-03-05; NFR-01,"SC-03-01, SC-03-02, SC-03-05",Automate UI,
+AUT-QG-04-002,Requirements Management,Requirement review and independent approval,P0,M,3,0,"V01 Independent review and approval
+V02 Reject with reason and resubmit
+V03 Unauthorized requirement approval and invalid transition",testing/automation/tests/modules/requirements-002.spec.ts,RequirementsPage,"modules, roles",Designed,"PM / QL, QL / PM, DEV / ST",BR-06; FR-04-02,SC-04-02,Automate UI,
+AUT-QG-04-003,Requirements Management,Requirement revision and release invalidation,P0,M,2,0,"V01 Edit approved requirement creates revision
+V02 Approve changed requirement invalidates release",testing/automation/tests/modules/requirements-003.spec.ts,RequirementsPage,modules,Designed,"PM, PM / QL",AT-05; AT-38; BR-04; BR-09; FR-04-03; FR-04-05,"SC-04-03, SC-04-04",Automate UI,
+AUT-QG-04-004,Requirements Management,Reviewed version trace-link validation,P0,M,2,0,"V01 Map exact reviewed case and requirement revision
+V02 Reject duplicate, unapproved, archived or foreign link",testing/automation/tests/modules/requirements-004.spec.ts,RequirementsPage,modules,Designed,"QA / authorized editor, QA",BR-01; FR-04-04,SC-04-04,Automate UI,
+AUT-QG-04-009,Requirements Management,Requirement scope and role controls,P0,M,2,0,"V01 Requirements: tenant-isolated navigation and scoped details
+V02 Requirements: role-specific authorized and restricted controls",testing/automation/tests/roles/requirements-009.spec.ts,RequirementsPage,roles,Designed,"U-PM-A / U-B, U-PM-A / U-B / U-ST-A",BR-01; FR-04-01; FR-04-04; FR-04-06; NFR-01,"SC-04-01, SC-04-04, SC-04-05",Automate UI,
+AUT-QG-05-002,Test Plan Management,Independent test plan review and rejection,P0,M,2,0,"V01 Assign eligible testers and independent approval
+V02 Plan rejection returns Draft",testing/automation/tests/modules/test-plans-002.spec.ts,TestPlansPage,"roles, modules",Designed,"PM / QL, QL / PM",BR-06; FR-05-02; FR-05-03,"SC-05-02, SC-05-03",Automate UI,
+AUT-QG-05-005,Test Plan Management,Frozen active plan scope survives revision,P0,M,1,0,V01 Frozen active plan scope survives revision,testing/automation/tests/modules/test-plans-005.spec.ts,TestPlansPage,modules,Designed,PM / QL,BR-04; FR-05-05,SC-05-04,Automate UI,
+AUT-QG-05-008,Test Plan Management,Plan scope and role controls,P0,M,2,0,"V01 Test Plans: tenant-isolated navigation and scoped details
+V02 Test Plans: role-specific authorized and restricted controls",testing/automation/tests/roles/test-plans-008.spec.ts,TestPlansPage,roles,Designed,"U-PM-A / U-B, U-PM-A / U-B / U-ST-A",BR-01; FR-05-01; FR-05-03; FR-05-04; NFR-01,"SC-05-01, SC-05-03, SC-05-04",Automate UI,
+AUT-QG-06-003,Test Case Repository,Independent case review and resubmission,P0,M,2,0,"V01 Author cannot approve own case
+V02 Reject case then correct and review",testing/automation/tests/modules/repository-003.spec.ts,RepositoryPage,"roles, modules",Designed,"QL author / QL2, QA / QL",AT-06; BR-06; FR-06-03,SC-06-03,Automate UI,
+AUT-QG-06-004,Test Case Repository,Case version freeze and concurrent edit,P0,M,2,0,"V01 Case editing during active cycle keeps frozen steps
+V02 Concurrent case revision edits preserve approved v1",testing/automation/tests/modules/repository-004.spec.ts,RepositoryPage,modules,Designed,"QA, QA-A / QA-A2",AT-07; BR-04; FR-06-04; NFR-05,SC-06-03,Variant-specific: see Automation Variants,
+AUT-QG-06-007,Test Case Repository,Many-to-many trace links and unlink preservation,P0,M,1,0,V01 Many-to-many trace links and unlink preservation,testing/automation/tests/modules/repository-007.spec.ts,RepositoryPage,modules,Designed,QA,BR-04; FR-06-06,SC-06-05,Fixture-dependent UI,
+AUT-QG-06-014,Test Case Repository,Repository scope and role controls,P0,M,2,0,"V01 Test Cases: tenant-isolated navigation and scoped details
+V02 Test Cases: role-specific authorized and restricted controls",testing/automation/tests/roles/repository-014.spec.ts,RepositoryPage,roles,Designed,"U-QA-A / U-B, U-QA-A / U-B / U-ST-A",BR-01; FR-06-02; FR-06-05; FR-06-06; NFR-01,"SC-06-02, SC-06-04, SC-06-05",Automate UI,
+AUT-QG-07-001,Test Cycles & Test Execution,Cycle exact build and environment binding,P0,M,2,1,"V01 Create cycles with valid types and exact context
+V02 Reject mismatched cycle context",testing/automation/tests/modules/execution-001.spec.ts,ExecutionPage,"smoke, modules",Designed,QL,AT-16; FR-07-01,SC-07-01,Automate UI,
+AUT-QG-07-002,Test Cycles & Test Execution,Canonical slot freeze and duplicate prevention,P0,M,3,0,"V01 Freeze canonical slot set
+V02 Duplicate or unapproved version excluded
+V03 Canonical slot reused by multiple eligible cycles not double-counted",testing/automation/tests/modules/execution-002.spec.ts,ExecutionPage,modules,Designed,QL,BR-12; FR-07-01; FR-07-02,SC-07-01,Automate UI,
+AUT-QG-07-003,Test Cycles & Test Execution,Result enum and required evidence,P0,M,2,1,"V01 Record all allowed outcomes
+V02 Failed or blocked evidence required",testing/automation/tests/modules/execution-003.spec.ts,ExecutionPage,"smoke, modules",Designed,QA,BR-07; FR-07-03; FR-07-04,"SC-07-02, SC-07-03",Automate UI,
+AUT-QG-07-004,Test Cycles & Test Execution,Optional and mandatory skip rules,P0,M,2,0,"V01 Approved optional skip denominator
+V02 Mandatory skip never satisfies protected gate",testing/automation/tests/modules/execution-004.spec.ts,ExecutionPage,modules,Designed,QA / QL,AT-10; BR-14; BR-15; BR-16; FR-07-04,SC-07-03,Automate UI,
+AUT-QG-07-005,Test Cycles & Test Execution,Retest and correction attempt history,P0,M,3,0,"V01 Failed then passed retest appends new attempt
+V02 Explicit retest supersedes existing pass
+V03 Correction appends and explains",testing/automation/tests/modules/execution-005.spec.ts,ExecutionPage,modules,Designed,"QA, QL / QA",AT-08; BR-04; BR-09; BR-13; FR-07-05; FR-07-06,SC-07-04,Automate UI,
+AUT-QG-07-006,Test Cycles & Test Execution,Only assigned tester executes,P0,M,1,0,V01 Only assigned tester executes,testing/automation/tests/roles/execution-006.spec.ts,ExecutionPage,roles,Designed,Unassigned QA / DEV / QL,FR-07-06,SC-07-04,Automate UI,
+AUT-QG-07-007,Test Cycles & Test Execution,Concurrent and interrupted result submission,P0,M,2,0,"V01 Stale concurrent execution update
+V02 Interrupted result submission and stale page",testing/automation/tests/modules/execution-007.spec.ts,ExecutionPage,"modules, regression",Designed,"QA / QL, QA",AT-09; BR-21; BR-22; FR-07-03; FR-07-06; NFR-11,"SC-07-02, SC-07-04",Fixture-dependent UI,
+AUT-QG-07-010,Test Cycles & Test Execution,"Cycle close, cancel and reopen transitions",P0,M,2,0,"V01 Close cycle requires terminal outcomes
+V02 Cancel and reopen cycle with reasons",testing/automation/tests/modules/execution-010.spec.ts,ExecutionPage,modules,Designed,QL,FR-07-08,SC-07-06,Automate UI,
+AUT-QG-07-011,Test Cycles & Test Execution,Execution denominator oracle matrix,P0,M,2,0,"V01 Mixed slot completion and pass oracle
+V02 Zero slots or all eligible excluded",testing/automation/tests/modules/execution-011.spec.ts,ExecutionPage,modules,Designed,"QL / QA, QL",AT-11; BR-15; BR-16; FR-07-09,SC-07-07,Automate UI,
+AUT-QG-07-014,Test Cycles & Test Execution,E2E-10: Replay operations,P0,M,1,0,V01 E2E-10: Replay operations,testing/automation/tests/release/execution-014.spec.ts,ExecutionPage + journey page objects,release,Designed,QA / AE / RM,BR-22; E2E-10; FR-07-05; FR-07-06; FR-07-09,"SC-07-04, SC-07-07",Automate UI,
+AUT-QG-07-015,Test Cycles & Test Execution,Execution scope and role controls,P0,M,2,0,"V01 Test Execution: tenant-isolated navigation and scoped details
+V02 Test Execution: role-specific authorized and restricted controls",testing/automation/tests/roles/execution-015.spec.ts,ExecutionPage,roles,Designed,"U-QA-A / U-B, U-QA-A / U-B / U-ST-A",BR-01; FR-07-01; FR-07-03; FR-07-09; NFR-01,"SC-07-01, SC-07-02, SC-07-07",Automate UI,
+AUT-QG-08-002,Defect & Bug Management,One defect linked to multiple attempts counts once,P0,M,1,0,V01 One defect linked to multiple attempts counts once,testing/automation/tests/modules/defects-002.spec.ts,DefectsPage,modules,Designed,QA,BR-01; BR-18; FR-08-02,SC-08-01,Automate UI,
+AUT-QG-08-003,Defect & Bug Management,Defect transition matrix,P0,M,3,0,"V01 Allowed full defect workflow
+V02 Prohibit invalid jumps and unauthorized transition
+V03 Reconsider dispositions and reopen",testing/automation/tests/modules/defects-003.spec.ts,DefectsPage,"modules, roles",Designed,"PM / DEV / QA, DEV / ST, QL / QA",AT-12; FR-08-03,SC-08-02,Automate UI,
+AUT-QG-08-004,Defect & Bug Management,Triage assignment and assigned-developer fix,P0,M,2,0,"V01 Triage and assign eligible developer
+V02 Assigned developer and mandatory fix data",testing/automation/tests/modules/defects-004.spec.ts,DefectsPage,"modules, roles",Designed,"PM / QL, DEV / DEV2",AT-12; FR-08-04; FR-08-05,"SC-08-03, SC-08-04",Automate UI,
+AUT-QG-08-005,Defect & Bug Management,"Disposition, duplicate and Critical independence matrix",P0,M,5,0,"V01 Reject/duplicate/defer requires reason
+V02 Cannot defer Critical
+V03 Duplicate self/cycle/foreign target
+V04 Critical duplicate cannot reduce exposure
+V05 Critical disposition/down-grade needs independent review",testing/automation/tests/modules/defects-005.spec.ts,DefectsPage,modules,Designed,"PM / QL, QL / QL2",AT-14; BR-06; BR-11; BR-18; FR-08-04,SC-08-03,Automate UI,
+AUT-QG-08-006,Defect & Bug Management,Independent retest and Critical closure,P0,M,3,0,"V01 Retest verification requires eligible independent current evidence
+V02 Failed retest reopens Critical
+V03 Verified and Closed only after passing retest",testing/automation/tests/modules/defects-006.spec.ts,DefectsPage,modules,Designed,"QA / DEV, QA",AT-13; FR-08-06,SC-08-05,Automate UI,
+AUT-QG-08-007,Defect & Bug Management,Report/reopen Critical before deployment invalidates decisions,P0,M,1,0,V01 Report/reopen Critical before deployment invalidates decisions,testing/automation/tests/modules/defects-007.spec.ts,DefectsPage,modules,Designed,QA / QL,AT-22; BR-09; BR-11; FR-08-07,SC-08-06,Automate UI,
+AUT-QG-08-011,Defect & Bug Management,E2E-02: Failed checkout to verified RC2 fix,P0,M,1,0,V01 E2E-02: Failed checkout to verified RC2 fix,testing/automation/tests/release/defects-011.spec.ts,DefectsPage + journey page objects,release,Designed,QA / PM / DEV / RM / QL,BR-13; BR-18; E2E-02; FR-08-03; FR-08-05; FR-08-06; FR-08-07,"SC-08-02, SC-08-04, SC-08-05, SC-08-06",Automate UI,
+AUT-QG-08-012,Defect & Bug Management,Defect scope and role controls,P0,M,2,0,"V01 Defects: tenant-isolated navigation and scoped details
+V02 Defects: role-specific authorized and restricted controls",testing/automation/tests/roles/defects-012.spec.ts,DefectsPage,roles,Designed,"U-DEV-A / U-B, U-DEV-A / U-B / U-ST-A",BR-01; FR-08-01; FR-08-03; FR-08-08; NFR-01,"SC-08-01, SC-08-02, SC-08-07",Automate UI,
+AUT-QG-09-001,Requirements Traceability Matrix,RTM exact revision and status precedence,P0,M,2,1,"V01 RTM shows exact version and evidence
+V02 RTM precedence across stale and uncovered",testing/automation/tests/modules/traceability-001.spec.ts,TraceabilityPage,"smoke, modules",Designed,"QA / AU, QA",BR-07; FR-09-01; FR-09-03,"SC-09-01, SC-09-03",Automate UI,
+AUT-QG-09-002,Requirements Traceability Matrix,"RTM design, execution and verification oracles",P0,M,4,0,"V01 Separate coverage oracle
+V02 Linked but not executed or verified
+V03 Duplicate links and attempts do not inflate coverage
+V04 Verification requires every linked mandatory/remaining slot accepted",testing/automation/tests/modules/traceability-002.spec.ts,TraceabilityPage,modules,Designed,"QL, QA",AT-15; BR-17; FR-09-02; FR-09-03; FR-09-05,"SC-09-02, SC-09-03",Automate UI,
+AUT-QG-09-003,Requirements Traceability Matrix,RTM drilldown scope and role controls,P0,M,3,0,"V01 Drilldown scoped links
+V02 Traceability: tenant-isolated navigation and scoped details
+V03 Traceability: role-specific authorized and restricted controls",testing/automation/tests/roles/traceability-003.spec.ts,TraceabilityPage,roles,Designed,"AU / U-B, U-QA-A / U-B, U-QA-A / U-B / U-AU-A",BR-01; FR-09-01; FR-09-04; FR-09-05; NFR-01,"SC-09-01, SC-09-02, SC-09-04",Variant-specific: see Automation Variants,
+AUT-QG-10-003,Build & Environment Management,Candidate deployment availability and retirement,P0,M,3,0,"V01 Availability recorded per environment
+V02 Retire candidate or required environment invalidates
+V03 Available, unavailable and removed deployment states",testing/automation/tests/modules/builds-003.spec.ts,BuildsPage,modules,Designed,"DEV, Authorized manager / RM",AT-16; AT-42; BR-05; BR-09; FR-10-03; FR-10-05; FR-10-06,"SC-10-03, SC-10-05",Variant-specific: see Automation Variants,
+AUT-QG-10-004,Build & Environment Management,Wrong build/environment cannot provide current evidence,P0,M,1,0,V01 Wrong build/environment cannot provide current evidence,testing/automation/tests/modules/builds-004.spec.ts,BuildsPage,modules,Designed,QL,AT-16; BR-13; FR-10-03,SC-10-03,Automate UI,
+AUT-QG-10-005,Build & Environment Management,Associate fixed defects without verification,P0,M,1,0,V01 Associate fixed defects without verification,testing/automation/tests/modules/builds-005.spec.ts,BuildsPage,modules,Designed,DEV,FR-10-04,SC-10-04,Automate UI,
+AUT-QG-10-007,Build & Environment Management,Build/environment scope and role controls,P0,M,2,0,"V01 Builds and Environments: tenant-isolated navigation and scoped details
+V02 Builds and Environments: role-specific authorized and restricted controls",testing/automation/tests/roles/builds-007.spec.ts,BuildsPage,roles,Designed,"U-DEV-A / U-B, U-DEV-A / U-B / U-ST-A",BR-01; FR-10-01; FR-10-02; FR-10-03; NFR-01,"SC-10-01, SC-10-02, SC-10-03",Automate UI,
+AUT-QG-11-002,Release Management,Frozen baseline and Testing entry guard,P0,M,3,0,"V01 Freeze single active baseline
+V02 Unavailable candidate or incomplete frozen scope
+V03 Associate cycles and enter Testing only with slots",testing/automation/tests/modules/releases-002.spec.ts,ReleasesPage,release,Designed,"PM / RM, RM, QL",BR-08; BR-12; FR-11-02; FR-11-03,SC-11-02,Variant-specific: see Automation Variants,
+AUT-QG-11-003,Release Management,Release lifecycle and invalid phase jumps,P0,M,2,0,"V01 Valid release lifecycle and readiness separation
+V02 Invalid release phase jumps",testing/automation/tests/modules/releases-003.spec.ts,ReleasesPage,release,Designed,"PM / QL / RM, RM / QA",FR-11-04,SC-11-03,Automate UI,
+AUT-QG-11-004,Release Management,Change candidate or material scope creates baseline,P0,M,1,0,V01 Change candidate or material scope creates baseline,testing/automation/tests/modules/releases-004.spec.ts,ReleasesPage,release,Designed,RM / QA,AT-05; BR-08; BR-09; FR-11-05,SC-11-04,Automate UI,
+AUT-QG-11-005,Release Management,Confirmation requires current authorization,P0,M,2,0,"V01 Record deployment once after valid current authorization
+V02 Confirm without valid current authorization",testing/automation/tests/modules/releases-005.spec.ts,ReleasesPage,release,Designed,RM,AT-45; BR-22; FR-11-06,SC-11-05,Automate UI,
+AUT-QG-11-007,Release Management,Compare versions and inspect external callback outcome,P0,E,1,0,V01 Compare versions and inspect external callback outcome,testing/automation/tests/modules/releases-007.spec.ts,ReleasesPage,release,Designed,RM,FR-11-09,SC-11-07,Automate UI,
+AUT-QG-11-008,Release Management,E2E-01: Complete requirement-to-execution lifecycle,P0,M,1,0,V01 E2E-01: Complete requirement-to-execution lifecycle,testing/automation/tests/release/releases-008.spec.ts,ReleasesPage + journey page objects,release,Designed,OA / PM / QL / QA / DEV,BR-08; E2E-01; FR-11-02; FR-11-03; FR-11-04; FR-11-06,"SC-11-02, SC-11-03, SC-11-05",Automate UI,
+AUT-QG-11-009,Release Management,E2E-06: Wrong candidate cannot authorize,P0,M,1,0,V01 E2E-06: Wrong candidate cannot authorize,testing/automation/tests/release/releases-009.spec.ts,ReleasesPage + journey page objects,release,Designed,QL / AE / RM,BR-13; E2E-06; FR-11-02; FR-11-03; FR-11-04; FR-11-06,"SC-11-02, SC-11-03, SC-11-05",Automate UI,
+AUT-QG-11-011,Release Management,Release scope and role controls,P0,M,2,0,"V01 Releases: tenant-isolated navigation and scoped details
+V02 Releases: role-specific authorized and restricted controls",testing/automation/tests/modules/releases-011.spec.ts,ReleasesPage,"release, roles",Designed,"U-RM-A / U-B, U-RM-A / U-B / U-ST-A",BR-01; FR-11-01; FR-11-03; FR-11-04; NFR-01,"SC-11-01, SC-11-02, SC-11-03",Automate UI,
+AUT-QG-12-001,Dynamic Quality Gate Engine,"Gate policy publish, validation and ownership",P0,M,3,0,"V01 Draft validate publish policy version
+V02 Policy threshold/operator validation
+V03 Policy changes only permitted QL",testing/automation/tests/modules/quality-gates-001.spec.ts,QualityGatesPage,release,Designed,"QL, RM / DEV",FR-12-01,SC-12-01,Automate UI,
+AUT-QG-12-002,Dynamic Quality Gate Engine,"Protected, advisory and UNKNOWN decision matrix",P0,M,3,1,"V01 All protected gates require PASS
+V02 Advisory failure does not block objective evaluation
+V03 Blocking UNKNOWN never becomes PASS",testing/automation/tests/modules/quality-gates-002.spec.ts,QualityGatesPage,"smoke, release",Designed,QL,AT-18; AT-19; BR-19; FR-12-02,SC-12-02,Automate UI,
+AUT-QG-12-003,Dynamic Quality Gate Engine,Protected/default threshold and category oracles,P0,M,5,0,"V01 Default execution-completion gate at 99 vs 100
+V02 Project-wide unresolved Critical zero/one
+V03 High-priority counts around max two
+V04 Design coverage threshold
+V05 Required Smoke/Regression/Automation categories",testing/automation/tests/modules/quality-gates-003.spec.ts,QualityGatesPage,release,Designed,QL,BR-11; BR-15; FR-12-03,SC-12-02,Automate UI,
+AUT-QG-12-004,Dynamic Quality Gate Engine,Gate snapshot reproducibility and staleness,P0,M,3,0,"V01 Immutable gate evaluation snapshot
+V02 Material evidence makes evaluation stale
+V03 Manual evaluation unchanged evidence reproducible",testing/automation/tests/modules/quality-gates-004.spec.ts,QualityGatesPage,release,Designed,"QL / AU, QL",AT-38; BR-04; BR-09; FR-12-04; FR-12-05; FR-12-06,"SC-12-03, SC-12-04",Automate UI,
+AUT-QG-12-005,Dynamic Quality Gate Engine,Protected rules cannot be weakened or bypassed,P0,M,1,0,V01 Protected rules cannot be weakened or bypassed,testing/automation/tests/modules/quality-gates-005.spec.ts,QualityGatesPage,release,Designed,QL,AT-18; FR-12-07,SC-12-05,Automate UI,
+AUT-QG-12-006,Dynamic Quality Gate Engine,Raw comparison versus display rounding,P0,M,2,0,"V01 Raw threshold below/equal/above
+V02 Rounded display 95.00 cannot pass below threshold",testing/automation/tests/modules/quality-gates-006.spec.ts,QualityGatesPage,release,Designed,QL,AT-17; BR-16; FR-12-08,SC-12-06,Fixture-dependent UI,
+AUT-QG-12-007,Dynamic Quality Gate Engine,Nested rule truth table and validation bounds,P0,E,2,0,"V01 AND/OR truth table
+V02 Group validation limits and prohibited mixtures",testing/automation/tests/modules/quality-gates-007.spec.ts,QualityGatesPage,release,Designed,QL,AT-20; BR-19; FR-12-09,SC-12-07,Automate UI,
+AUT-QG-12-008,Dynamic Quality Gate Engine,Simulator and advisory acknowledgement isolation,P0,E,2,0,"V01 Hypothetical simulator never authorizes real release
+V02 Acknowledge advisory risk without waiving gate",testing/automation/tests/modules/quality-gates-008.spec.ts,QualityGatesPage,release,Designed,"QL, QL / RM",FR-12-10; FR-12-11,SC-12-08,Automate UI,
+AUT-QG-12-009,Dynamic Quality Gate Engine,Quality Gate scope and role controls,P0,M,2,0,"V01 Quality Gates: tenant-isolated navigation and scoped details
+V02 Quality Gates: role-specific authorized and restricted controls",testing/automation/tests/modules/quality-gates-009.spec.ts,QualityGatesPage,"release, roles",Designed,"U-QL-A / U-B, U-QL-A / U-B / U-ST-A",BR-01; FR-12-01; FR-12-02; FR-12-04; NFR-01,"SC-12-01, SC-12-02, SC-12-03",Automate UI,
+AUT-QG-13-001,QA Sign-off & Release Approval,QA sign-off guards and evidence-bound review,P0,M,4,1,"V01 Sign-off requires current all-pass objective gates
+V02 Eligible evaluation enables QA Review only
+V03 Approve evidence-bound QA signoff
+V04 Reject QA sign-off with mandatory reason",testing/automation/tests/modules/approvals-001.spec.ts,ApprovalsPage,"release, smoke",Designed,QL,BR-20; FR-13-01; FR-13-02,"SC-13-01, SC-13-02",Automate UI,
+AUT-QG-13-002,QA Sign-off & Release Approval,"Separate submitter, QL and RM identities",P0,M,2,1,"V01 Candidate submitter cannot sign off
+V02 Authorize only after distinct QA signoff",testing/automation/tests/modules/approvals-002.spec.ts,ApprovalsPage,"release, smoke",Designed,"U-MIX-A, RM / mixed QL-RM",AT-21; BR-06; BR-20; FR-13-02; FR-13-03,"SC-13-02, SC-13-03",Automate UI,
+AUT-QG-13-003,QA Sign-off & Release Approval,"Approval rejection, authorization versus release, decision panel",P0,M,3,0,"V01 Release rejection returns Testing
+V02 Authorized is not Released
+V03 Approval panel exposes blockers, actors and history",testing/automation/tests/modules/approvals-003.spec.ts,ApprovalsPage,"release, modules",Designed,"RM, QL / RM / AU",AT-41; FR-13-03; FR-13-06; FR-13-07; NFR-22,"SC-13-03, SC-13-06",Automate UI,
+AUT-QG-13-004,QA Sign-off & Release Approval,Material-change invalidation matrix,P0,M,5,0,"V01 Invalidate decisions for material revision/link change
+V02 Invalidate decisions on result/defect changes
+V03 New published policy invalidates signoff
+V04 Approver revocation invalidates
+V05 Invalidate on availability changes before confirmation",testing/automation/tests/modules/approvals-004.spec.ts,ApprovalsPage,release,Designed,"PM / QA / QL / RM, QA / QL, QL / RM, OA / RM, DEV / RM",AT-23; AT-38; AT-42; BR-09; FR-13-04,SC-13-04,Automate UI,
+AUT-QG-13-006,QA Sign-off & Release Approval,"Concurrent evidence, candidate and replay races",P0,M,3,0,"V01 Signoff race with Critical report
+V02 Confirmation race with candidate change
+V03 Repeated confirmation after response interruption",testing/automation/tests/modules/approvals-006.spec.ts,ApprovalsPage,release,Designed,"QL / QA, RM / PM, RM",AT-22; AT-24; AT-45; BR-21; BR-22; BR-25; FR-13-05,SC-13-05,Fixture-dependent UI,
+AUT-QG-13-008,QA Sign-off & Release Approval,E2E-03: End-to-end release authorization and confirmation,P0,M,1,0,V01 E2E-03: End-to-end release authorization and confirmation,testing/automation/tests/release/approvals-008.spec.ts,ApprovalsPage + journey page objects,release,Designed,QL / RM,BR-20; E2E-03; FR-13-01; FR-13-02; FR-13-03; FR-13-04; FR-13-05; FR-13-06,"SC-13-01, SC-13-02, SC-13-03, SC-13-04, SC-13-05, SC-13-06",Automate UI,
+AUT-QG-13-009,QA Sign-off & Release Approval,E2E-04: Stale authorization after evidence change,P0,M,1,0,V01 E2E-04: Stale authorization after evidence change,testing/automation/tests/release/approvals-009.spec.ts,ApprovalsPage + journey page objects,release,Designed,QL / QA / PM / RM,BR-09; E2E-04; FR-13-01; FR-13-02; FR-13-03; FR-13-04; FR-13-05; FR-13-06,"SC-13-01, SC-13-02, SC-13-03, SC-13-04, SC-13-05, SC-13-06",Automate UI,
+AUT-QG-13-010,QA Sign-off & Release Approval,E2E-05: Actor conflict across roles,P0,M,1,0,V01 E2E-05: Actor conflict across roles,testing/automation/tests/release/approvals-010.spec.ts,ApprovalsPage + journey page objects,release,Designed,U-MIX-A / QL2 / RM,BR-06; E2E-05; FR-13-01; FR-13-02; FR-13-03; FR-13-04; FR-13-05; FR-13-06,"SC-13-01, SC-13-02, SC-13-03, SC-13-04, SC-13-05, SC-13-06",Automate UI,
+AUT-QG-13-011,QA Sign-off & Release Approval,E2E-09: Concurrent evidence and decision,P0,M,1,0,V01 E2E-09: Concurrent evidence and decision,testing/automation/tests/release/approvals-011.spec.ts,ApprovalsPage + journey page objects,release,Designed,QL / QA / RM,BR-21; E2E-09; FR-13-01; FR-13-02; FR-13-03; FR-13-04; FR-13-05; FR-13-06,"SC-13-01, SC-13-02, SC-13-03, SC-13-04, SC-13-05, SC-13-06",Fixture-dependent UI,
+AUT-QG-13-012,QA Sign-off & Release Approval,Approval scope and role controls,P0,M,2,0,"V01 Approvals: tenant-isolated navigation and scoped details
+V02 Approvals: role-specific authorized and restricted controls",testing/automation/tests/modules/approvals-012.spec.ts,ApprovalsPage,"release, roles",Designed,"U-QL-A / U-B, U-QL-A / U-B / U-AU-A",BR-01; FR-13-01; FR-13-02; FR-13-07; NFR-01,"SC-13-01, SC-13-02, SC-13-06",Automate UI,
+AUT-QG-14-002,Regression & Impact Analysis,Regression current versus historical evidence,P0,M,2,0,"V01 Outdated trace result does not count current
+V02 Compare previous/current regression without carry-forward",testing/automation/tests/modules/regression-002.spec.ts,RegressionPage,regression,Designed,"QA / QL, QA",BR-09; BR-13; FR-14-02; FR-14-04,"SC-14-01, SC-14-03",Variant-specific: see Automation Variants,
+AUT-QG-14-003,Regression & Impact Analysis,Review suggested scope create regression cycle,P0,M,1,0,V01 Review suggested scope create regression cycle,testing/automation/tests/modules/regression-003.spec.ts,RegressionPage,regression,Designed,QA / QL,AT-26; FR-14-03,SC-14-02,Automate UI,
+AUT-QG-14-005,Regression & Impact Analysis,E2E-08: Requirement change impact and regression,P0,M,1,0,V01 E2E-08: Requirement change impact and regression,testing/automation/tests/release/regression-005.spec.ts,RegressionPage + journey page objects,release,Designed,PM / QL / QA / RM,BR-09; E2E-08; FR-14-01; FR-14-02; FR-14-03; FR-14-04,"SC-14-01, SC-14-02, SC-14-03",Automate UI,
+AUT-QG-14-006,Regression & Impact Analysis,Regression scope and role controls,P0,M,2,0,"V01 Regression: tenant-isolated navigation and scoped details
+V02 Regression: role-specific authorized and restricted controls",testing/automation/tests/roles/regression-006.spec.ts,RegressionPage,roles,Designed,"U-QA-A / U-B, U-QA-A / U-B / U-ST-A",BR-01; FR-14-01; FR-14-03; FR-14-04; NFR-01,"SC-14-01, SC-14-02, SC-14-03",Automate UI,
+AUT-QG-15-001,Automation Testing Integration,Report import formats and boundaries,P0,E,3,1,"V01 Import valid JUnit XML and QualityGate JSON
+V02 Reject malformed and unsupported report
+V03 Report file and element bounds",testing/automation/tests/modules/automation-runs-001.spec.ts,AutomationRunsPage,"smoke, modules",Designed,AE,AT-40; BR-24; FR-15-01; NFR-08,SC-15-01,Variant-specific: see Automation Variants,
+AUT-QG-15-002,Automation Testing Integration,Run metadata and mapping matrix,P0,E,3,0,"V01 Run metadata and unknown build/env
+V02 Unknown/ambiguous/stale mapping quarantined
+V03 Map approved exact slot",testing/automation/tests/modules/automation-runs-002.spec.ts,AutomationRunsPage,modules,Designed,AE,AT-28; FR-15-02; FR-15-03,SC-15-02,Automate UI,
+AUT-QG-15-003,Automation Testing Integration,Replay and report-as-data safety,P0,E,2,0,"V01 Identical replay then conflicting report
+V02 Import runner reports as data only",testing/automation/tests/modules/automation-runs-003.spec.ts,AutomationRunsPage,modules,Designed,AE,AT-27; BR-22; FR-15-04; FR-15-08,"SC-15-03, SC-15-07",Automate UI,
+AUT-QG-15-004,Automation Testing Integration,Authorized acceptance and current candidate evidence,P0,E,3,0,"V01 Only eligible AE/QL accepts mapped results
+V02 Wrong candidate/current map cannot count
+V03 Accepted new current result invalidates pending decisions",testing/automation/tests/modules/automation-runs-004.spec.ts,AutomationRunsPage,"roles, modules",Designed,"DEV / QA / AE / QL, AE, QL / AE",AT-28; BR-09; BR-13; FR-15-05,SC-15-04,Automate UI,
+AUT-QG-15-005,Automation Testing Integration,"Scoped token creation, revoke and redaction",P0,E,1,0,"V01 Scoped token creation, revoke and redaction",testing/automation/tests/roles/automation-runs-005.spec.ts,AutomationRunsPage,roles,Designed,AE / QL,FR-15-06; NFR-16,SC-15-05,Automate UI,
+AUT-QG-15-007,Automation Testing Integration,E2E-11: Automation evidence mapping,P0,E,1,0,V01 E2E-11: Automation evidence mapping,testing/automation/tests/release/automation-runs-007.spec.ts,AutomationRunsPage + journey page objects,release,Designed,AE / QL,E2E-11; FR-15-01; FR-15-03; FR-15-04; FR-15-05,"SC-15-01, SC-15-02, SC-15-03, SC-15-04",Automate UI,
+AUT-QG-15-008,Automation Testing Integration,Automation integration scope and role controls,P0,E,2,0,"V01 Automation: tenant-isolated navigation and scoped details
+V02 Automation: role-specific authorized and restricted controls",testing/automation/tests/roles/automation-runs-008.spec.ts,AutomationRunsPage,roles,Designed,"U-AE-A / U-B, U-AE-A / U-B / U-ST-A",BR-01; FR-15-01; FR-15-02; FR-15-03; NFR-01,"SC-15-01, SC-15-02",Automate UI,
+AUT-QG-16-001,QA Analytics & Reporting,Dashboard metric and readiness oracle,P0,M,2,1,"V01 Dashboard/list/detail counts match independent oracle
+V02 Protected failure dominates readiness summary",testing/automation/tests/modules/reports-001.spec.ts,ReportsPage,"smoke, modules",Designed,"QL / ST, ST / QL",AT-41; BR-15; BR-16; BR-17; FR-16-01; FR-16-04; NFR-22,"SC-16-01, SC-16-03",Automate UI,
+AUT-QG-16-003,QA Analytics & Reporting,"CSV scope, literal fields and export bound",P0,M,3,0,"V01 CSV exports match scoped views
+V02 Spreadsheet leading formula values inert and foreign report denied
+V03 Export row bound safely",testing/automation/tests/modules/reports-003.spec.ts,ReportsPage,modules,Designed,"QA / AU, QA / U-B, AU",AT-29; BR-01; BR-24; FR-16-03; NFR-08,SC-16-02,Variant-specific: see Automation Variants,
+AUT-QG-16-006,QA Analytics & Reporting,"Sanitized publication, revocation and demo isolation",P0,E,3,0,"V01 Publish only reviewed sanitized synthetic snapshot
+V02 Revoke public snapshot and preserve private evidence
+V03 Demo edits never alter actual approved aggregates",testing/automation/tests/modules/reports-006.spec.ts,ReportsPage,"roles, modules",Designed,"Owner / PM / RM, Owner / visitor, Owner / demo visitor",AT-30; BR-23; DEMO-07; FR-16-07; FR-16-08,SC-16-06,Automate UI,
+AUT-QG-16-008,QA Analytics & Reporting,E2E-14: Public report independent of demo (E),P0,E,1,0,V01 E2E-14: Public report independent of demo (E),testing/automation/tests/release/reports-008.spec.ts,ReportsPage + journey page objects,release,Designed,Owner / Demo visitor,BR-23; E2E-14; FR-16-07; FR-16-08,SC-16-06,Automate UI,
+AUT-QG-16-009,QA Analytics & Reporting,Report scope and role controls,P0,M,2,0,"V01 Analytics and Reports: tenant-isolated navigation and scoped details
+V02 Analytics and Reports: role-specific authorized and restricted controls",testing/automation/tests/roles/reports-009.spec.ts,ReportsPage,roles,Designed,"U-QL-A / U-B, U-QL-A / U-B / U-ST-A",BR-01; FR-16-01; FR-16-02; FR-16-03; NFR-01,"SC-16-01, SC-16-02",Automate UI,
+AUT-QG-17-003,Notifications & Collaboration,Other user notification inaccessible,P0,M,1,0,V01 Other user notification inaccessible,testing/automation/tests/roles/notifications-003.spec.ts,NotificationsPage,roles,Designed,QA / U-B,BR-01; FR-17-02,SC-17-02,Automate UI,
+AUT-QG-17-007,Notifications & Collaboration,Notification scope and role controls,P0,M,2,0,"V01 Notifications: tenant-isolated navigation and scoped details
+V02 Notifications: role-specific authorized and restricted controls",testing/automation/tests/roles/notifications-007.spec.ts,NotificationsPage,roles,Designed,"U-QA-A / U-B, U-QA-A / U-B / other QA",BR-01; FR-17-01; FR-17-02; FR-17-03; NFR-01,"SC-17-01, SC-17-02, SC-17-03",Automate UI,
+AUT-QG-18-001,Audit Logs & Activity History,Successful versus rejected event correctness,P0,M,3,1,"V01 Audit protected actions with correct references
+V02 Rejected mutation has no false successful audit
+V03 Audit event after rejected versus successful change",testing/automation/tests/modules/audit-001.spec.ts,AuditPage,"smoke, modules",Designed,"AU, QL / AU",AT-32; BR-03; BR-04; BR-25; FR-18-01; FR-18-02; NFR-05,"SC-18-01, SC-18-02",Automate UI,
+AUT-QG-18-003,Audit Logs & Activity History,Audit scoped access and immutability,P0,M,3,0,"V01 Audit scoped access and immutable history
+V02 Audit Logs: tenant-isolated navigation and scoped details
+V03 Audit Logs: role-specific authorized and restricted controls",testing/automation/tests/roles/audit-003.spec.ts,AuditPage,roles,Designed,"AU / U-B / QA, U-AU-A / U-B, U-AU-A / U-B / U-QA-A",AT-32; BR-01; FR-18-01; FR-18-03; FR-18-04; NFR-01,"SC-18-01, SC-18-03, SC-18-04",Automate UI,
+AUT-QG-18-005,Audit Logs & Activity History,Audit redaction and bounded export,P0,E/M,2,0,"V01 Audit display and export redact private values
+V02 Bounded export and optional checksum",testing/automation/tests/modules/audit-005.spec.ts,AuditPage,modules,Designed,AU,AT-44; FR-18-05; FR-18-06; NFR-16,"SC-18-05, SC-18-06",Automate UI,
+AUT-QG-01-006,Authentication & Account Management,Profile and timezone persistence,P1,M,2,0,"V01 Update own profile and timezone
+V02 Timezone display and preference consistency",testing/automation/tests/modules/auth-006.spec.ts,AuthPage,modules,Designed,QA,BR-03; FR-01-06,SC-01-05,Automate UI,
+AUT-QG-01-010,Authentication & Account Management,Optional multifactor challenge and recovery matrix,P1,E,2,0,"V01 Enable verified email/TOTP
+V02 Invalid or expired challenge and one-use recovery",testing/automation/tests/modules/auth-010.spec.ts,AuthPage,modules,Designed,QA,FR-01-09,SC-01-07,Fixture-dependent UI,
+AUT-QG-01-014,Authentication & Account Management,Role landing and account accessibility checks,P1,M,3,0,"V01 Signed-in core role landing and task emphasis
+V02 Signed-in additional role starting screens
+V03 Account and sign-in: responsive layout and keyboard accessibility",testing/automation/tests/compatibility/auth-014.spec.ts,AuthPage,compatibility,Designed,"QA / DEV / PM / QL / RM, AE / ST / AU / OA / PA, U-QA-A",AT-36; FR-01-01; FR-01-02; FR-01-06; FR-01-08; NFR-09; NFR-10,"SC-01-01, SC-01-02, SC-01-05, SC-01-06",Automate + manual visual,
+AUT-QG-01-016,Authentication & Account Management,E2E-15: Recovery after expiry and interruption,P1,M,1,0,V01 E2E-15: Recovery after expiry and interruption,testing/automation/tests/release/auth-016.spec.ts,AuthPage + journey page objects,release,Designed,QA / visitor,E2E-15; FR-01-02; FR-01-04; FR-01-08; NFR-11,"SC-01-02, SC-01-03, SC-01-06, SC-01-08",Fixture-dependent UI,
+AUT-QG-01-017,Authentication & Account Management,"Account and sign-in: loading, empty, error and retry state",P1,M,1,0,"V01 Account and sign-in: loading, empty, error and retry state",testing/automation/tests/modules/auth-017.spec.ts,AuthPage,regression,Designed,U-QA-A,FR-01-01; FR-01-02; FR-01-06; FR-01-08; NFR-07; NFR-11; NFR-13,"SC-01-01, SC-01-02, SC-01-05, SC-01-06",Fixture-dependent UI,
+AUT-QG-02-001,Organization & Workspace Management,Organization creation and scoped slug validation,P1,M,2,0,"V01 Create organization and initial OA
+V02 Organization slug and required fields",testing/automation/tests/modules/workspace-001.spec.ts,WorkspacePage,modules,Designed,Authorized owner,FR-02-01,SC-02-01,Automate UI,
+AUT-QG-02-010,Organization & Workspace Management,Organization accessibility and view recovery,P1,M,2,0,"V01 Organizations and Members: responsive layout and keyboard accessibility
+V02 Organizations and Members: loading, empty, error and retry state",testing/automation/tests/modules/workspace-010.spec.ts,WorkspacePage,"compatibility, regression",Designed,U-OA-A,AT-36; FR-02-01; FR-02-02; FR-02-03; FR-02-04; FR-02-05; NFR-07; NFR-09; NFR-10; NFR-11; NFR-13,"SC-02-01, SC-02-02, SC-02-03, SC-02-04",Variant-specific: see Automation Variants,
+AUT-QG-03-003,Project Management,Module/archive visibility and historic records,P1,M,2,0,"V01 Add unique module then archive it
+V02 Archived project retained and searchable",testing/automation/tests/modules/projects-003.spec.ts,ProjectsPage,modules,Designed,"PM, PM / AU",BR-05; FR-03-03; FR-03-06,"SC-03-03, SC-03-04",Automate UI,
+AUT-QG-03-004,Project Management,Project lifecycle and archive guard,P1,M,2,0,"V01 Project state lifecycle
+V02 Cannot archive project with active work",testing/automation/tests/modules/projects-004.spec.ts,ProjectsPage,modules,Designed,PM,AT-04; BR-05; FR-03-04; FR-03-06,SC-03-04,Automate UI,
+AUT-QG-03-005,Project Management,Overview scoped counts and recent activity,P1,M,1,1,V01 Overview scoped counts and recent activity,testing/automation/tests/modules/projects-005.spec.ts,ProjectsPage,smoke,Designed,PM / ST,FR-03-05,SC-03-05,Automate UI,
+AUT-QG-03-006,Project Management,Milestone and dependency boundary validation,P1,E,2,0,"V01 Milestone date validation
+V02 Module dependencies stay inside project",testing/automation/tests/modules/projects-006.spec.ts,ProjectsPage,modules,Designed,PM,FR-03-07,SC-03-06,Automate UI,
+AUT-QG-03-008,Project Management,Project accessibility and view recovery,P1,M,2,0,"V01 Projects and Overview: responsive layout and keyboard accessibility
+V02 Projects and Overview: loading, empty, error and retry state",testing/automation/tests/modules/projects-008.spec.ts,ProjectsPage,"compatibility, regression",Designed,U-PM-A,AT-36; FR-03-01; FR-03-02; FR-03-05; NFR-07; NFR-09; NFR-10; NFR-11; NFR-13,"SC-03-01, SC-03-02, SC-03-05",Variant-specific: see Automation Variants,
+AUT-QG-04-001,Requirements Management,Requirement creation and required-field validation,P1,M,2,1,"V01 Create functional and nonfunctional requirements
+V02 Missing required requirement data",testing/automation/tests/modules/requirements-001.spec.ts,RequirementsPage,"smoke, modules",Designed,PM,BR-02; FR-04-01,SC-04-01,Automate UI,
+AUT-QG-04-006,Requirements Management,Archive requirement with linked evidence,P1,M,1,0,V01 Archive requirement with linked evidence,testing/automation/tests/modules/requirements-006.spec.ts,RequirementsPage,modules,Designed,PM,BR-05; FR-04-07,SC-04-06,Automate UI,
+AUT-QG-04-007,Requirements Management,Requirement dependency validation,P1,E,1,0,V01 Requirement dependency validation,testing/automation/tests/modules/requirements-007.spec.ts,RequirementsPage,modules,Designed,PM,FR-04-08,SC-04-07,Automate UI,
+AUT-QG-04-008,Requirements Management,Attach and download scoped safe file,P1,E,1,0,V01 Attach and download scoped safe file,testing/automation/tests/modules/requirements-008.spec.ts,RequirementsPage,modules,Designed,PM / U-B,FR-04-08; NFR-16,SC-04-07,Automate UI,
+AUT-QG-04-010,Requirements Management,Requirement accessibility and view recovery,P1,M,2,0,"V01 Requirements: responsive layout and keyboard accessibility
+V02 Requirements: loading, empty, error and retry state",testing/automation/tests/modules/requirements-010.spec.ts,RequirementsPage,"compatibility, regression",Designed,U-PM-A,AT-36; FR-04-01; FR-04-04; FR-04-06; NFR-07; NFR-09; NFR-10; NFR-11; NFR-13,"SC-04-01, SC-04-04, SC-04-05",Variant-specific: see Automation Variants,
+AUT-QG-05-001,Test Plan Management,"Test plan creation, scope and date validation",P1,M,2,1,"V01 Create complete test plan Draft
+V02 Validate date and scope boundaries",testing/automation/tests/modules/test-plans-001.spec.ts,TestPlansPage,"smoke, modules",Designed,"PM / QA, PM",BR-02; FR-05-01,SC-05-01,Automate UI,
+AUT-QG-05-003,Test Plan Management,Plan lifecycle and completion guard,P1,M,2,0,"V01 Lifecycle and activation guard
+V02 Complete plan only after all cycles resolved",testing/automation/tests/modules/test-plans-003.spec.ts,TestPlansPage,modules,Designed,"PM / QL, PM",FR-05-03; FR-05-06,"SC-05-03, SC-05-05",Automate UI,
+AUT-QG-05-004,Test Plan Management,Multiple child cycles update progress,P1,M,1,0,V01 Multiple child cycles update progress,testing/automation/tests/modules/test-plans-004.spec.ts,TestPlansPage,modules,Designed,QL,FR-05-04,SC-05-04,Automate UI,
+AUT-QG-05-007,Test Plan Management,Unsaved plan navigation does not silently persist,P1,M,1,0,V01 Unsaved plan navigation does not silently persist,testing/automation/tests/modules/test-plans-007.spec.ts,TestPlansPage,modules,Designed,PM,FR-05-01,SC-05-01,Automate UI,
+AUT-QG-05-009,Test Plan Management,Plan accessibility and view recovery,P1,M,2,0,"V01 Test Plans: responsive layout and keyboard accessibility
+V02 Test Plans: loading, empty, error and retry state",testing/automation/tests/modules/test-plans-009.spec.ts,TestPlansPage,"compatibility, regression",Designed,U-PM-A,AT-36; FR-05-01; FR-05-03; FR-05-04; NFR-07; NFR-09; NFR-10; NFR-11; NFR-13,"SC-05-01, SC-05-03, SC-05-04",Variant-specific: see Automation Variants,
+AUT-QG-06-001,Test Case Repository,Suite tree creation and forbidden movement,P1,M,2,0,"V01 Create nested suites/folders
+V02 Folder duplicate and self/descendant movement",testing/automation/tests/modules/repository-001.spec.ts,RepositoryPage,modules,Designed,QA,FR-06-01,SC-06-01,Automate UI,
+AUT-QG-06-002,Test Case Repository,Test case creation and validation,P1,M,2,1,"V01 Create detailed ordered test case
+V02 Validate required case fields and enums",testing/automation/tests/modules/repository-002.spec.ts,RepositoryPage,"smoke, modules",Designed,QA,BR-02; BR-07; FR-06-02,SC-06-02,Automate UI,
+AUT-QG-06-005,Test Case Repository,Clone test case without evidence,P1,M,1,0,V01 Clone test case without evidence,testing/automation/tests/modules/repository-005.spec.ts,RepositoryPage,modules,Designed,QA,BR-02; FR-06-05,SC-06-04,Automate UI,
+AUT-QG-06-006,Test Case Repository,"Repository search, sort and pagination",P1,M,2,0,"V01 Repository filters and priority sort
+V02 Pagination and search boundaries",testing/automation/tests/modules/repository-006.spec.ts,RepositoryPage,modules,Designed,QA,FR-06-05; NFR-08,SC-06-04,Variant-specific: see Automation Variants,
+AUT-QG-06-008,Test Case Repository,Archive referenced case,P1,M,1,0,V01 Archive referenced case,testing/automation/tests/modules/repository-008.spec.ts,RepositoryPage,modules,Designed,QA / QL,BR-05; FR-06-07,SC-06-05,Automate UI,
+AUT-QG-06-009,Test Case Repository,Version shared steps and parameter datasets,P1,E,1,0,V01 Version shared steps and parameter datasets,testing/automation/tests/modules/repository-009.spec.ts,RepositoryPage,modules,Designed,QA,FR-06-08,SC-06-06,Automate UI,
+AUT-QG-06-011,Test Case Repository,Case import preview validation,P1,E,2,0,"V01 Preview valid CSV and XLSX then confirm
+V02 Invalid rows and duplicate keys import preview",testing/automation/tests/modules/repository-011.spec.ts,RepositoryPage,modules,Designed,QA,AT-39; FR-06-09,SC-06-07,Automate UI,
+AUT-QG-06-012,Test Case Repository,Export scoped case repository,P1,E,1,0,V01 Export scoped case repository,testing/automation/tests/roles/repository-012.spec.ts,RepositoryPage,roles,Designed,QA / U-B,BR-01; FR-06-09,SC-06-07,Automate UI,
+AUT-QG-06-013,Test Case Repository,Map external identifier to approved version,P1,E,1,0,V01 Map external identifier to approved version,testing/automation/tests/modules/repository-013.spec.ts,RepositoryPage,modules,Designed,AE,FR-06-10,SC-06-08,Automate UI,
+AUT-QG-06-015,Test Case Repository,Repository accessibility and view recovery,P1,M,2,0,"V01 Test Cases: responsive layout and keyboard accessibility
+V02 Test Cases: loading, empty, error and retry state",testing/automation/tests/modules/repository-015.spec.ts,RepositoryPage,"compatibility, regression",Designed,U-QA-A,AT-36; FR-06-02; FR-06-05; FR-06-06; NFR-07; NFR-09; NFR-10; NFR-11; NFR-13,"SC-06-02, SC-06-04, SC-06-05",Variant-specific: see Automation Variants,
+AUT-QG-07-008,Test Cycles & Test Execution,Create linked defect from failed attempt,P1,M,1,0,V01 Create linked defect from failed attempt,testing/automation/tests/modules/execution-008.spec.ts,ExecutionPage,modules,Designed,QA,FR-07-07,SC-07-05,Automate UI,
+AUT-QG-07-009,Test Cycles & Test Execution,Upload approved private evidence when enabled,P1,M,1,0,V01 Upload approved private evidence when enabled,testing/automation/tests/modules/execution-009.spec.ts,ExecutionPage,modules,Designed,QA,BR-24; FR-07-07; NFR-16,SC-07-05,Automate UI,
+AUT-QG-07-012,Test Cycles & Test Execution,Tester filter versus project total,P1,M,1,0,V01 Tester filter versus project total,testing/automation/tests/modules/execution-012.spec.ts,ExecutionPage,modules,Designed,QA,FR-07-09,SC-07-07,Automate UI,
+AUT-QG-07-013,Test Cycles & Test Execution,Bulk assignment/result partial validation,P1,E,1,0,V01 Bulk assignment/result partial validation,testing/automation/tests/modules/execution-013.spec.ts,ExecutionPage,modules,Designed,QL,BR-22; FR-07-10,SC-07-08,Automate UI,
+AUT-QG-07-016,Test Cycles & Test Execution,Execution accessibility and view recovery,P1,M,2,0,"V01 Test Execution: responsive layout and keyboard accessibility
+V02 Test Execution: loading, empty, error and retry state",testing/automation/tests/modules/execution-016.spec.ts,ExecutionPage,"compatibility, regression",Designed,U-QA-A,AT-36; FR-07-01; FR-07-03; FR-07-09; NFR-07; NFR-09; NFR-10; NFR-11; NFR-13,"SC-07-01, SC-07-02, SC-07-07",Variant-specific: see Automation Variants,
+AUT-QG-08-001,Defect & Bug Management,Defect submission and required fields,P1,M,2,1,"V01 Report standalone reproducible defect
+V02 Required defect fields",testing/automation/tests/modules/defects-001.spec.ts,DefectsPage,"smoke, modules",Designed,QA,BR-02; FR-08-01,SC-08-01,Automate UI,
+AUT-QG-08-008,Defect & Bug Management,Defect list and Kanban transitions,P1,E/M,2,0,"V01 Filter list and assigned defect queue
+V02 Kanban valid and forbidden drag",testing/automation/tests/modules/defects-008.spec.ts,DefectsPage,modules,Designed,"PM / DEV, DEV / QL",FR-08-08; FR-08-09,"SC-08-07, SC-08-08",Automate UI,
+AUT-QG-08-010,Defect & Bug Management,Two simultaneous bug reports receive unique IDs,P1,M,1,0,V01 Two simultaneous bug reports receive unique IDs,testing/automation/tests/modules/defects-010.spec.ts,DefectsPage,modules,Designed,QA-A / QA-A2,BR-02; FR-08-01; NFR-05,SC-08-01,Automate UI,
+AUT-QG-08-013,Defect & Bug Management,Defect accessibility and view recovery,P1,M,2,0,"V01 Defects: responsive layout and keyboard accessibility
+V02 Defects: loading, empty, error and retry state",testing/automation/tests/modules/defects-013.spec.ts,DefectsPage,"compatibility, regression",Designed,U-DEV-A,AT-36; FR-08-01; FR-08-03; FR-08-08; NFR-07; NFR-09; NFR-10; NFR-11; NFR-13,"SC-08-01, SC-08-02, SC-08-07",Variant-specific: see Automation Variants,
+AUT-QG-09-004,Requirements Traceability Matrix,Export filtered and versioned RTM,P1,E,1,0,V01 Export filtered and versioned RTM,testing/automation/tests/modules/traceability-004.spec.ts,TraceabilityPage,modules,Designed,AU,FR-09-06,SC-09-05,Automate UI,
+AUT-QG-09-005,Requirements Traceability Matrix,RTM accessibility and view recovery,P1,M,2,0,"V01 Traceability: responsive layout and keyboard accessibility
+V02 Traceability: loading, empty, error and retry state",testing/automation/tests/modules/traceability-005.spec.ts,TraceabilityPage,"compatibility, regression",Designed,U-QA-A,AT-36; FR-09-01; FR-09-04; FR-09-05; NFR-07; NFR-09; NFR-10; NFR-11; NFR-13,"SC-09-01, SC-09-02, SC-09-04",Variant-specific: see Automation Variants,
+AUT-QG-10-001,Build & Environment Management,Environment registration and validation,P1,M,2,0,"V01 Register valid environment
+V02 Environment name and URL validation",testing/automation/tests/modules/builds-001.spec.ts,BuildsPage,modules,Designed,Authorized project manager,FR-10-01,SC-10-01,Automate UI,
+AUT-QG-10-002,Build & Environment Management,Immutable build identity and duplicates,P1,M,2,1,"V01 Register immutable build identity
+V02 Duplicate and missing build key/reference",testing/automation/tests/modules/builds-002.spec.ts,BuildsPage,"smoke, modules",Designed,DEV,BR-02; FR-10-02,SC-10-02,Automate UI,
+AUT-QG-10-006,Build & Environment Management,Inspect CI metadata received through UI,P1,E,1,0,V01 Inspect CI metadata received through UI,testing/automation/tests/modules/builds-006.spec.ts,BuildsPage,modules,Designed,DEV / AE,FR-10-07,SC-10-06,Automate UI,
+AUT-QG-10-008,Build & Environment Management,Build accessibility and view recovery,P1,M,2,0,"V01 Builds and Environments: responsive layout and keyboard accessibility
+V02 Builds and Environments: loading, empty, error and retry state",testing/automation/tests/modules/builds-008.spec.ts,BuildsPage,"compatibility, regression",Designed,U-DEV-A,AT-36; FR-10-01; FR-10-02; FR-10-03; NFR-07; NFR-09; NFR-10; NFR-11; NFR-13,"SC-10-01, SC-10-02, SC-10-03",Variant-specific: see Automation Variants,
+AUT-QG-11-001,Release Management,Release creation and scope guards,P1,M,2,1,"V01 Create release Draft with approved scope
+V02 Duplicate version and invalid requirement scope",testing/automation/tests/modules/releases-001.spec.ts,ReleasesPage,"smoke, modules",Designed,"PM / RM, PM",FR-11-01,SC-11-01,Automate UI,
+AUT-QG-11-006,Release Management,"Cancel, post-release review and rollback history",P1,M,2,0,"V01 Cancel pre-release with reason
+V02 Post-release review and recorded rollback preserve history",testing/automation/tests/modules/releases-006.spec.ts,ReleasesPage,modules,Designed,"PM / RM, RM / PM",AT-25; BR-10; FR-11-07; FR-11-08,SC-11-06,Automate UI,
+AUT-QG-11-010,Release Management,E2E-12: Post-release incident and rollback,P1,M,1,0,V01 E2E-12: Post-release incident and rollback,testing/automation/tests/release/releases-010.spec.ts,ReleasesPage + journey page objects,release,Designed,PM / RM / QA,BR-10; E2E-12; FR-11-02; FR-11-03; FR-11-04; FR-11-06,"SC-11-02, SC-11-03, SC-11-05",Automate UI,
+AUT-QG-11-012,Release Management,Release accessibility and view recovery,P1,M,2,0,"V01 Releases: responsive layout and keyboard accessibility
+V02 Releases: loading, empty, error and retry state",testing/automation/tests/modules/releases-012.spec.ts,ReleasesPage,"compatibility, regression",Designed,U-RM-A,AT-36; FR-11-01; FR-11-03; FR-11-04; NFR-07; NFR-09; NFR-10; NFR-11; NFR-13,"SC-11-01, SC-11-02, SC-11-03",Variant-specific: see Automation Variants,
+AUT-QG-12-010,Dynamic Quality Gate Engine,Gate accessibility and view recovery,P1,M,2,0,"V01 Quality Gates: responsive layout and keyboard accessibility
+V02 Quality Gates: loading, empty, error and retry state",testing/automation/tests/modules/quality-gates-010.spec.ts,QualityGatesPage,"compatibility, regression",Designed,U-QL-A,AT-36; FR-12-01; FR-12-02; FR-12-04; NFR-07; NFR-09; NFR-10; NFR-11; NFR-13,"SC-12-01, SC-12-02, SC-12-03",Variant-specific: see Automation Variants,
+AUT-QG-12-011,Dynamic Quality Gate Engine,Warm gate interaction time and clear progress,P1,M,1,0,V01 Warm gate interaction time and clear progress,testing/automation/tests/modules/quality-gates-011.spec.ts,QualityGatesPage,modules,Designed,U-QL-A,FR-12-02; FR-12-04; FR-12-06; NFR-07,"SC-12-02, SC-12-03, SC-12-04",Fixture-dependent UI,
+AUT-QG-13-005,QA Sign-off & Release Approval,Nonmaterial comment does not invalidate,P1,M,1,0,V01 Nonmaterial comment does not invalidate,testing/automation/tests/modules/approvals-005.spec.ts,ApprovalsPage,modules,Designed,QA / PM,BR-09; FR-13-04,SC-13-04,Automate UI,
+AUT-QG-13-007,QA Sign-off & Release Approval,Time-limited delegation within scope,P1,E,1,0,V01 Time-limited delegation within scope,testing/automation/tests/modules/approvals-007.spec.ts,ApprovalsPage,modules,Designed,QL / RM,FR-13-08,SC-13-07,Automate UI,
+AUT-QG-13-013,QA Sign-off & Release Approval,Approval accessibility and view recovery,P1,M,2,0,"V01 Approvals: responsive layout and keyboard accessibility
+V02 Approvals: loading, empty, error and retry state",testing/automation/tests/modules/approvals-013.spec.ts,ApprovalsPage,"compatibility, regression",Designed,U-QL-A,AT-36; FR-13-01; FR-13-02; FR-13-07; NFR-07; NFR-09; NFR-10; NFR-11; NFR-13,"SC-13-01, SC-13-02, SC-13-06",Variant-specific: see Automation Variants,
+AUT-QG-14-001,Regression & Impact Analysis,Impact suggestions from requirement and defect changes,P1,M,2,1,"V01 Requirement revision suggests direct regression cases
+V02 Linked defect/fix triggers regression suggestion",testing/automation/tests/modules/regression-001.spec.ts,RegressionPage,"smoke, regression",Designed,QA,AT-26; FR-14-01,SC-14-01,Automate UI,
+AUT-QG-14-004,Regression & Impact Analysis,Dependency traversal and suggestion order,P1,E,2,0,"V01 Dependency traversal depth and deduplication
+V02 Risk-prioritized suggestion order",testing/automation/tests/modules/regression-004.spec.ts,RegressionPage,regression,Designed,QL,FR-14-05; FR-14-06,SC-14-04,Automate UI,
+AUT-QG-14-007,Regression & Impact Analysis,Regression accessibility and view recovery,P1,M,2,0,"V01 Regression: responsive layout and keyboard accessibility
+V02 Regression: loading, empty, error and retry state",testing/automation/tests/modules/regression-007.spec.ts,RegressionPage,"compatibility, regression",Designed,U-QA-A,AT-36; FR-14-01; FR-14-03; FR-14-04; NFR-07; NFR-09; NFR-10; NFR-11; NFR-13,"SC-14-01, SC-14-02, SC-14-03",Variant-specific: see Automation Variants,
+AUT-QG-15-006,Automation Testing Integration,Flaky sample threshold and comparable outcomes,P1,E,1,0,V01 Flaky sample threshold and comparable outcomes,testing/automation/tests/modules/automation-runs-006.spec.ts,AutomationRunsPage,modules,Designed,AE,FR-15-07,SC-15-06,Automate UI,
+AUT-QG-15-009,Automation Testing Integration,Automation accessibility and view recovery,P1,E,2,0,"V01 Automation: responsive layout and keyboard accessibility
+V02 Automation: loading, empty, error and retry state",testing/automation/tests/modules/automation-runs-009.spec.ts,AutomationRunsPage,"compatibility, regression",Designed,U-AE-A,AT-36; FR-15-01; FR-15-02; FR-15-03; NFR-07; NFR-09; NFR-10; NFR-11; NFR-13,"SC-15-01, SC-15-02",Variant-specific: see Automation Variants,
+AUT-QG-16-002,QA Analytics & Reporting,Report filters and date boundaries,P1,M,2,0,"V01 Reports filter project/candidate/cycle/env/date
+V02 Selected time range respects date boundaries",testing/automation/tests/modules/reports-002.spec.ts,ReportsPage,modules,Designed,"PM / ST, Owner / QL",BR-03; FR-16-02,SC-16-01,Automate UI,
+AUT-QG-16-004,QA Analytics & Reporting,XLSX/PDF release evidence reports exact snapshots,P1,E,1,0,V01 XLSX/PDF release evidence reports exact snapshots,testing/automation/tests/modules/reports-004.spec.ts,ReportsPage,modules,Designed,AU / RM,FR-16-05,SC-16-04,Automate UI,
+AUT-QG-16-007,QA Analytics & Reporting,Static fallback and controlled unavailability,P1,E,2,0,"V01 Public static fallback clear and dated
+V02 Cold start, unavailable host and quota fallback",testing/automation/tests/modules/reports-007.spec.ts,ReportsPage,regression,Designed,Visitor,AT-37; DEMO-08; FR-16-08; NFR-07; NFR-18,SC-16-06,Fixture-dependent UI,
+AUT-QG-16-010,QA Analytics & Reporting,Reporting accessibility and view recovery,P1,M,2,0,"V01 Analytics and Reports: responsive layout and keyboard accessibility
+V02 Analytics and Reports: loading, empty, error and retry state",testing/automation/tests/modules/reports-010.spec.ts,ReportsPage,"compatibility, regression",Designed,U-QL-A,AT-36; FR-16-01; FR-16-02; FR-16-03; NFR-07; NFR-09; NFR-10; NFR-11; NFR-13,"SC-16-01, SC-16-02",Variant-specific: see Automation Variants,
+AUT-QG-16-011,QA Analytics & Reporting,Warm reporting/navigation latency observations,P1,M,1,0,V01 Warm reporting/navigation latency observations,testing/automation/tests/modules/reports-011.spec.ts,ReportsPage,modules,Designed,U-ST-A,FR-16-01; FR-16-02; NFR-07,SC-16-01,Fixture-dependent UI,
+AUT-QG-17-001,Notifications & Collaboration,Notification event routing and deduplication,P1,M,2,0,"V01 Notification routes for lifecycle events
+V02 Reassignment and repeated event deduplication",testing/automation/tests/modules/notifications-001.spec.ts,NotificationsPage,modules,Designed,"PM / QL / QA / DEV, QL / QA",AT-31; FR-17-01,SC-17-01,Automate UI,
+AUT-QG-17-002,Notifications & Collaboration,Mark single/all read with paging,P1,M,1,1,V01 Mark single/all read with paging,testing/automation/tests/modules/notifications-002.spec.ts,NotificationsPage,smoke,Designed,QA,FR-17-02,SC-17-02,Automate UI,
+AUT-QG-17-004,Notifications & Collaboration,"Comments, literal rendering and revision history",P1,M,3,0,"V01 Comment on permitted artifact types
+V02 Render comment as literal text safely
+V03 Comment revision and archive history",testing/automation/tests/modules/notifications-004.spec.ts,NotificationsPage,modules,Designed,"QA / PM, QA, QA / AU",BR-04; FR-17-03; FR-17-04,SC-17-03,Automate UI,
+AUT-QG-17-008,Notifications & Collaboration,Collaboration accessibility and view recovery,P1,M,2,0,"V01 Notifications: responsive layout and keyboard accessibility
+V02 Notifications: loading, empty, error and retry state",testing/automation/tests/modules/notifications-008.spec.ts,NotificationsPage,"compatibility, regression",Designed,U-QA-A,AT-36; FR-17-01; FR-17-02; FR-17-03; NFR-07; NFR-09; NFR-10; NFR-11; NFR-13,"SC-17-01, SC-17-02, SC-17-03",Variant-specific: see Automation Variants,
+AUT-QG-18-002,Audit Logs & Activity History,Audit target and actor after deactivation,P1,M,1,0,V01 Audit target and actor after deactivation,testing/automation/tests/modules/audit-002.spec.ts,AuditPage,modules,Designed,AU,FR-18-01,SC-18-01,Automate UI,
+AUT-QG-18-004,Audit Logs & Activity History,Combine action actor target date filters and pagination,P1,M,1,0,V01 Combine action actor target date filters and pagination,testing/automation/tests/modules/audit-004.spec.ts,AuditPage,modules,Designed,AU,BR-03; FR-18-04,SC-18-04,Automate UI,
+AUT-QG-18-006,Audit Logs & Activity History,Audit accessibility and view recovery,P1,M,2,0,"V01 Audit Logs: responsive layout and keyboard accessibility
+V02 Audit Logs: loading, empty, error and retry state",testing/automation/tests/modules/audit-006.spec.ts,AuditPage,"compatibility, regression",Designed,U-AU-A,AT-36; FR-18-01; FR-18-03; FR-18-04; NFR-07; NFR-09; NFR-10; NFR-11; NFR-13,"SC-18-01, SC-18-03, SC-18-04",Variant-specific: see Automation Variants,
+AUT-QG-04-005,Requirements Management,"Requirement search, revision detail and long title",P2,M,2,0,"V01 Search combine filters and compare revisions
+V02 Long requirement title and detail layout",testing/automation/tests/modules/requirements-005.spec.ts,RequirementsPage,"modules, compatibility",Designed,PM,FR-04-06,SC-04-05,Variant-specific: see Automation Variants,
+AUT-QG-05-006,Test Plan Management,Risk score and workload report,P2,E,1,0,V01 Risk score and workload report,testing/automation/tests/modules/test-plans-006.spec.ts,TestPlansPage,modules,Designed,PM / QL,FR-05-07,SC-05-06,Automate UI,
+AUT-QG-06-010,Test Case Repository,Custom field definition retains history,P2,E,1,0,V01 Custom field definition retains history,testing/automation/tests/modules/repository-010.spec.ts,RepositoryPage,modules,Designed,QA,FR-06-08,SC-06-06,Automate UI,
+AUT-QG-08-009,Defect & Bug Management,RCA and aging/post-release linkage,P2,E,1,0,V01 RCA and aging/post-release linkage,testing/automation/tests/modules/defects-009.spec.ts,DefectsPage,modules,Designed,QL,BR-03; BR-10; FR-08-09,SC-08-08,Automate UI,
+AUT-QG-16-005,QA Analytics & Reporting,"Trends workload, reopen rate and small sample",P2,E,1,0,"V01 Trends workload, reopen rate and small sample",testing/automation/tests/modules/reports-005.spec.ts,ReportsPage,modules,Designed,QL,FR-16-06,SC-16-05,Automate UI,
+AUT-QG-17-005,Notifications & Collaboration,Mentions and notification preferences,P2,E,1,0,V01 Mentions and notification preferences,testing/automation/tests/modules/notifications-005.spec.ts,NotificationsPage,modules,Designed,QA,FR-17-05,SC-17-04,Automate UI,
+AUT-QG-17-006,Notifications & Collaboration,Optional email failure does not block workflow,P2,E,1,0,V01 Optional email failure does not block workflow,testing/automation/tests/modules/notifications-006.spec.ts,NotificationsPage,regression,Designed,QA / QL,FR-17-06,SC-17-05,Automate UI,

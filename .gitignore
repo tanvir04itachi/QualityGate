@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+node_modules/
+.next/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
+*.log
+!CHANGELOG.log
+.local/
+test-results/
+playwright-report/
+playwright/.auth/
+testing/reports/private/

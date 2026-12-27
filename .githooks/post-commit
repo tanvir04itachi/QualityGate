@@ -1,0 +1,4 @@
+#!/bin/sh
+# Append the exact committed paths without touching the commit or its index.
+python scripts/commit_log.py
+

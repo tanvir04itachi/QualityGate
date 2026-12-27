@@ -1,0 +1,16 @@
+{
+  "name": "qualitygate-browser",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "test": "playwright test",
+    "list": "playwright test --list",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.56",
+    "@axe-core/playwright": "^4",
+    "typescript": "~5.9.3",
+    "@types/node": "^24"
+  }
+}

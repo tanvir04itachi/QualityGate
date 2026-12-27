@@ -1,0 +1,4 @@
+* text=auto
+docs/requirements/** -text
+docs/quality/source/** -text
+*.xlsx binary

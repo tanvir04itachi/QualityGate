@@ -1,0 +1,325 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String          @id @default(uuid()) @db.Uuid
+  email           String          @unique
+  name            String
+  passwordHash    String?
+  platformAdmin   Boolean         @default(false)
+  active          Boolean         @default(true)
+  preferences     Json            @default("{}")
+  emailVerifiedAt DateTime?
+  mfaSecret       String?
+  mfaEnabled      Boolean         @default(false)
+  recoveryCodes   String[]        @default([])
+  createdAt       DateTime        @default(now())
+  security        SecurityEvent[]
+  sessions        Session[]
+  memberships     Membership[]
+  grants          Grant[]
+  events          Event[]
+  notices         Notice[]
+  credentials     Ticket[]
+  usedRefresh     UsedRefresh[]
+  orgEvents       OrgEvent[]
+}
+
+model Session {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @db.Uuid
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  familyId    String   @default(uuid()) @db.Uuid
+  refreshHash String   @unique
+  csrf        String
+  expiresAt   DateTime
+
+  @@index([userId])
+  @@index([familyId])
+}
+
+/// Hashes of rotated refresh credentials, kept until they would have expired, to detect reuse (NFR-03).
+model UsedRefresh {
+  hash      String   @id
+  familyId  String   @db.Uuid
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  usedAt    DateTime @default(now())
+  expiresAt DateTime
+
+  @@index([userId, expiresAt])
+}
+
+model OrgEvent {
+  id        String       @id @default(uuid()) @db.Uuid
+  orgId     String       @db.Uuid
+  org       Organization @relation(fields: [orgId], references: [id])
+  actorId   String       @db.Uuid
+  actor     User         @relation(fields: [actorId], references: [id])
+  action    String
+  target    String
+  reason    String?
+  detail    Json?
+  createdAt DateTime     @default(now())
+
+  @@index([orgId, createdAt])
+}
+
+model Ticket {
+  hash      String   @id
+  kind      String
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  data      Json?
+
+  @@index([userId, kind])
+}
+
+model Organization {
+  id            String       @id @default(uuid()) @db.Uuid
+  name          String
+  slug          String       @unique
+  active        Boolean      @default(true)
+  demoExpiresAt DateTime?
+  publicReports Boolean      @default(false)
+  settings      Json         @default("{}")
+  memberships   Membership[]
+  projects      Project[]
+  events        OrgEvent[]
+}
+
+model Membership {
+  userId String       @db.Uuid
+  orgId  String       @db.Uuid
+  user   User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  org    Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  admin  Boolean      @default(false)
+  active Boolean      @default(true)
+
+  @@id([orgId, userId])
+}
+
+model Project {
+  id          String       @id @default(uuid()) @db.Uuid
+  orgId       String       @db.Uuid
+  org         Organization @relation(fields: [orgId], references: [id])
+  key         String
+  name        String
+  state       String       @default("Draft")
+  description String       @default("")
+  platform    String       @default("Web")
+  timezone    String       @default("Asia/Dhaka")
+  sequence    Int          @default(0)
+  settings    Json         @default("{}")
+  grants      Grant[]
+  items       Item[]
+  events      Event[]
+  notices     Notice[]
+
+  evaluations Evaluation[]
+  tokens      IntegrationToken[]
+  attachments Attachment[]
+
+  @@unique([orgId, key])
+}
+
+model Grant {
+  projectId String  @db.Uuid
+  userId    String  @db.Uuid
+  role      String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, userId, role])
+  @@index([userId])
+}
+
+model Item {
+  id          String       @id @default(uuid()) @db.Uuid
+  projectId   String       @db.Uuid
+  project     Project      @relation(fields: [projectId], references: [id])
+  kind        String
+  key         String
+  title       String
+  state       String
+  authorId    String       @db.Uuid
+  revision    Int          @default(1)
+  data        Json
+  updatedAt   DateTime     @updatedAt
+  createdAt   DateTime     @default(now())
+  attachments Attachment[]
+  versions    Version[]
+  outgoing    Link[]       @relation("source")
+  incoming    Link[]       @relation("target")
+
+  @@unique([projectId, key])
+  @@unique([id, projectId])
+  @@index([projectId, kind, updatedAt])
+  @@index([projectId, kind, state])
+}
+
+model Link {
+  projectId      String    @db.Uuid
+  sourceId       String    @db.Uuid
+  targetId       String    @db.Uuid
+  source         Item      @relation("source", fields: [sourceId, projectId], references: [id, projectId])
+  target         Item      @relation("target", fields: [targetId, projectId], references: [id, projectId])
+  sourceRevision Int
+  targetRevision Int
+  createdAt      DateTime  @default(now())
+  removedAt      DateTime?
+  removedBy      String?   @db.Uuid
+
+  @@id([sourceId, targetId, sourceRevision, targetRevision])
+  @@index([projectId, targetId])
+}
+
+model Version {
+  itemId    String   @db.Uuid
+  item      Item     @relation(fields: [itemId], references: [id])
+  revision  Int
+  actorId   String   @db.Uuid
+  action    String
+  title     String
+  state     String
+  data      Json
+  createdAt DateTime @default(now())
+
+  @@id([itemId, revision])
+}
+
+model Event {
+  id        String   @id @default(uuid()) @db.Uuid
+  projectId String   @db.Uuid
+  project   Project  @relation(fields: [projectId], references: [id])
+  actorId   String   @db.Uuid
+  actor     User     @relation(fields: [actorId], references: [id])
+  action    String
+  target    String
+  targetId  String?  @db.Uuid
+  reason    String?
+  detail    Json?
+  createdAt DateTime @default(now())
+
+  @@index([projectId, createdAt])
+  @@index([projectId, actorId])
+}
+
+model Notice {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @db.Uuid
+  user        User     @relation(fields: [userId], references: [id])
+  projectId   String   @db.Uuid
+  project     Project  @relation(fields: [projectId], references: [id])
+  text        String
+  category    String   @default("general")
+  eventKey    String?
+  targetId    String?  @db.Uuid
+  emailStatus String?
+  read        Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  @@unique([userId, eventKey])
+  @@index([userId, read])
+}
+
+model PublicSnapshot {
+  id        String   @id @default(uuid()) @db.Uuid
+  projectId String   @db.Uuid
+  actorId   String   @db.Uuid
+  publicKey String   @unique
+  createdAt DateTime @default(now())
+  revoked   Boolean  @default(false)
+  metrics   Json
+
+  @@index([projectId, revoked])
+}
+
+model DemoQuota {
+  bucket String   @id
+  count  Int      @default(0)
+  date   DateTime
+}
+
+model Replay {
+  projectId   String @db.Uuid
+  userId      String @db.Uuid
+  key         String
+  payloadHash String
+  response    Json
+
+  @@id([projectId, userId, key])
+}
+
+model Evaluation {
+  id             String   @id @default(uuid()) @db.Uuid
+  projectId      String   @db.Uuid
+  project        Project  @relation(fields: [projectId], references: [id])
+  releaseId      String   @db.Uuid
+  baseline       Int
+  readiness      Int
+  policyId       String   @db.Uuid
+  policyRevision Int
+  fingerprint    String
+  outcome        String
+  result         Json
+  trigger        String
+  actorId        String?  @db.Uuid
+  createdAt      DateTime @default(now())
+
+  @@index([projectId, releaseId, createdAt])
+}
+
+model IntegrationToken {
+  id         String    @id @default(uuid()) @db.Uuid
+  projectId  String    @db.Uuid
+  project    Project   @relation(fields: [projectId], references: [id])
+  name       String
+  hash       String    @unique
+  prefix     String
+  scopes     String[]
+  createdBy  String    @db.Uuid
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  lastUsedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([projectId])
+}
+
+model Attachment {
+  id         String    @id @default(uuid()) @db.Uuid
+  projectId  String    @db.Uuid
+  itemId     String    @db.Uuid
+  project    Project   @relation(fields: [projectId], references: [id])
+  item       Item      @relation(fields: [itemId, projectId], references: [id, projectId])
+  uploaderId String    @db.Uuid
+  name       String
+  mime       String
+  size       Int
+  sha256     String
+  storageKey String    @unique
+  createdAt  DateTime  @default(now())
+  removedAt  DateTime?
+
+  @@index([projectId, itemId])
+}
+
+model SecurityEvent {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id])
+  actorId   String?  @db.Uuid
+  action    String
+  detail    Json?
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}

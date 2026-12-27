@@ -1,0 +1,50 @@
+Fixture ID,Role / seeded data,Expected usage
+U-PA,"Platform admin, no implicit tenant content",Verify platform separation and suspension
+U-OA-A / U-OA-A2,Organization A administrators,"Create/grant/remove, last admin protection"
+U-PM-A,Project A1 PM,"Requirements, plans, release scope"
+U-DEV-A / U-DEV-A2,Distinct Devs,"Register candidate, assigned/nonassigned fixes"
+U-QA-A / U-QA-A2,Distinct QA,"Design/execute/retest, assignment rejection/races"
+U-AE-A,Automation engineer,Map/import acceptance per SRS
+U-QL-A / U-QL-A2,Distinct QA leads,"Independent reviews, critical disposition, sign-off"
+U-RM-A,Release manager,Authorize/confirm/rollback
+U-ST-A,Stakeholder,Read-only summary/data allowed by scope
+U-AU-A,Explicit auditor scope,"Read history, no mutations"
+U-MIX-A,Same identity with DEV+QL+RM,Protected self-approval rules
+U-B,Equivalent role in Organization B,Cross-tenant denial
+U-MULTI,"QA in A1, ST or no role in A2; appropriate limited role in B if configured",Switching and scope differences
+U-REVOKED,Former member with prior session,Revocation/suspension/history
+DEMO-A / DEMO-B,Separate public visitor contexts,"No global editable sample, reset/expiry/privacy"
+TD-01,"Org A and B, A1 Storefront, A2 POS, B1 different project; same display case/key in two tenants",Isolation and scoping
+TD-02,"Draft, Active, On Hold, Completed, Archived projects and modules",Lifecycle and archived selection
+TD-03,"REQ-001..005 approved; one draft, rejected, archived; reviewed v1 and new v2 with stale link",Review/RTM
+TD-04,"Test plan TP-001 approved/active, another draft, bad dates, scoped requirement set",Plan lifecycle/assignment
+TD-05,"Suites, reviewed mandatory/optional cases, draft/rejected, shared step, datasets and old/new version",Repository and freeze
+TD-06,"RC1, RC2, RC3 unavailable/retired; Staging + QA + inactive environment; historical released version 2.0",Candidate/build isolation
+TD-07,"10 canonical slots with controlled 9-pass/1-fail or optional-skip patterns, and prior/retaken attempts",Execution metric oracle
+TD-08,100 slots 94 pass/2 fail/1 blocked/1 not run/2 approved optional skipped,"99% completion, exact pass-rate 95.92% display"
+TD-09,"5 scoped approved requirements with 4 valid designs, 3 executed, 2 verified; one stale variant","Distinct 80%, 60%, 40%"
+TD-10,"Critical BUG-021 checkout, Major/P1 and minor/trivial fixtures; duplicate link, Fixed, Ready for Retest, Verified, Closed, Reopened","Defect gates, transition and count"
+TD-11,"Default gate policy v1 + unpublished draft, active v2; protected checks, advisory fail and blocking Unknown",Gate and approval invalidation
+TD-12,Earlier signed RC1 and pending pre-deploy RC2/authorization; separate released historical snapshot,Current vs historic decision
+TD-13,Requirement/defect dependency graph and optional vs mandatory regression suggestions,"Impact, cycle prevention"
+TD-14,"Small known valid JUnit/JSON file; duplicated run, conflicting payload, unknown ID, wrong build/env, ambiguous/stale map; deterministic mixed outcomes",Extended automation import
+TD-15,"Safe synthetic PNG/JPEG/PDF (if enabled), unacceptable format, exact/oversize fixtures; valid/invalid CSV/XLSX rows",File and exchange tests
+TD-16,Notifications to intended recipients; historical audit actor later removed; literal text with characters from CSV export,Collaboration/audit/report
+TD-17,"Two independent demo sessions with 5 requirements, failing and historical release; owner controlled sanitized aggregate",DEMO-01–09
+TD-18,"D-only large volume seed (1,000 cases, 5,000 attempts, 300 defects, 5 active users) and deterministic boundary fractions",Local performance and exact numeric checks
+Independent worked oracle fixtures (Test Strategy §7.2),,
+Oracle ID,Known slots / requirement counts,Expected metric / readiness
+O-01 Mixed,"Total 100; 94 pass, 2 fail, 1 blocked, 1 not run, 2 approved optional skipped",Completion 99%; pass rate 94/98 = 95.92% display; completion gate fails; other protected evaluated separately
+O-02 No eligible,0 slots; or all 3 optional approved skipped,Pass rate N/A; PG-02 fails; completion N/A with zero total or 100% when three accounted optional skips
+O-03 Unapproved skip,"10 slots, 9 Passed, 1 optional Skipped not approved",Completion 90%; pass rate 90%; approval not satisfied
+O-04 Approved skip,Same 10 slots after eligible QL approves 1 optional skip,Completion 100%; 9/9 = 100% pass; other gates must still pass
+O-05 Mandatory skip,"10 slots, 9 Passed, 1 mandatory Skipped",Completion/pass rate 90%; PG-03 fails regardless of aggregate
+O-06 Raw threshold,"9,499/10,000, 9,500/10,000, 9,501/10,000 accepted pass","94.99% fails, exactly 95% passes, 95.01% passes at threshold 95% (use D fixtures, not 10,000 manual clicks)"
+O-07 Rounded display,"1,899/1,999 = 94.997498…%","Display may round to 95.00%; raw value below 95%, fail rule"
+O-08 Coverage,"Five approved scoped requirements, four valid designed, three executed, two verified (construct independent links)",80/60/40% respectively; stale linked case cannot count as current
+O-09 Retest,"RC1 pass, RC2 no run; then RC2 fail and later pass; explicit new retest started","RC1 ignored, RC2 latest accepted only, In Progress replaces previous current pass; history retained"
+O-10 Critical,"All slots pass, one relevant Critical Fixed not Verified","PG-04 fails; no authorization, irrespective of percentage"
+O-11 Duplicates,"Two attempts for one canonical slot, one Critical duplicate canonical ticket with valid escalated canonical severity","One slot, one canonical unresolved defect; no inflation"
+O-12 Defect boundary,0/1 relevant unresolved Critical and 1/2/3 open P0/P1,Protected Critical passes only at 0; configurable <=2 high-priority passes 1/2; fails 3
+O-13 Smoke/regression,Required regression has zero slots,UNKNOWN blocks configured blocking gate; not 100%
+O-14 Scope,Requirement revision and case version changed after all tests passed,"RTM Stale, baseline/evaluation outdated, old decisions invalidated; old evidence remains historical"

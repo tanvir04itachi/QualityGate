@@ -1,0 +1,128 @@
+[
+  {
+    "id": "AUT-QG-01-014-V03",
+    "title": "Account and sign-in: responsive layout and keyboard accessibility",
+    "actor": "QA",
+    "view": "entry",
+    "tags": "@compatibility @p1 @m01 @m @regression @accessibility"
+  },
+  {
+    "id": "AUT-QG-02-010-V01",
+    "title": "Organizations and Members: responsive layout and keyboard accessibility",
+    "actor": "OA",
+    "view": "Members & projects",
+    "tags": "@compatibility @p1 @m02 @m @regression @accessibility"
+  },
+  {
+    "id": "AUT-QG-03-008-V01",
+    "title": "Projects and Overview: responsive layout and keyboard accessibility",
+    "actor": "PM",
+    "view": "Project modules",
+    "tags": "@compatibility @p1 @m03 @m @regression @accessibility"
+  },
+  {
+    "id": "AUT-QG-04-010-V01",
+    "title": "Requirements: responsive layout and keyboard accessibility",
+    "actor": "PM",
+    "view": "Requirements",
+    "tags": "@compatibility @p1 @m04 @m @regression @accessibility"
+  },
+  {
+    "id": "AUT-QG-05-009-V01",
+    "title": "Test Plans: responsive layout and keyboard accessibility",
+    "actor": "PM",
+    "view": "Test plans",
+    "tags": "@compatibility @p1 @m05 @m @regression @accessibility"
+  },
+  {
+    "id": "AUT-QG-06-015-V01",
+    "title": "Test Cases: responsive layout and keyboard accessibility",
+    "actor": "QA",
+    "view": "Test cases",
+    "tags": "@compatibility @p1 @m06 @m @regression @accessibility"
+  },
+  {
+    "id": "AUT-QG-07-016-V01",
+    "title": "Test Execution: responsive layout and keyboard accessibility",
+    "actor": "QA",
+    "view": "Execution runner",
+    "tags": "@compatibility @p1 @m07 @m @release @regression @accessibility"
+  },
+  {
+    "id": "AUT-QG-08-013-V01",
+    "title": "Defects: responsive layout and keyboard accessibility",
+    "actor": "DEV",
+    "view": "Defect tracker",
+    "tags": "@compatibility @p1 @m08 @m @release @regression @accessibility"
+  },
+  {
+    "id": "AUT-QG-09-005-V01",
+    "title": "Traceability: responsive layout and keyboard accessibility",
+    "actor": "QA",
+    "view": "Traceability matrix",
+    "tags": "@compatibility @p1 @m09 @m @release @regression @accessibility"
+  },
+  {
+    "id": "AUT-QG-10-008-V01",
+    "title": "Builds and Environments: responsive layout and keyboard accessibility",
+    "actor": "DEV",
+    "view": "Builds",
+    "tags": "@compatibility @p1 @m10 @m @release @regression @accessibility"
+  },
+  {
+    "id": "AUT-QG-11-012-V01",
+    "title": "Releases: responsive layout and keyboard accessibility",
+    "actor": "RM",
+    "view": "Releases",
+    "tags": "@compatibility @p1 @m11 @m @release @regression @accessibility"
+  },
+  {
+    "id": "AUT-QG-12-010-V01",
+    "title": "Quality Gates: responsive layout and keyboard accessibility",
+    "actor": "QL",
+    "view": "Quality gates",
+    "tags": "@compatibility @p1 @m12 @m @release @regression @accessibility"
+  },
+  {
+    "id": "AUT-QG-13-013-V01",
+    "title": "Approvals: responsive layout and keyboard accessibility",
+    "actor": "QL",
+    "view": "Approvals",
+    "tags": "@compatibility @p1 @m13 @m @release @regression @accessibility"
+  },
+  {
+    "id": "AUT-QG-14-007-V01",
+    "title": "Regression: responsive layout and keyboard accessibility",
+    "actor": "QA",
+    "view": "Regression impact",
+    "tags": "@compatibility @p1 @m14 @m @regression @accessibility"
+  },
+  {
+    "id": "AUT-QG-15-009-V01",
+    "title": "Automation: responsive layout and keyboard accessibility",
+    "actor": "AE",
+    "view": "Automation runs",
+    "tags": "@compatibility @p1 @m15 @e @release @regression @accessibility"
+  },
+  {
+    "id": "AUT-QG-16-010-V01",
+    "title": "Analytics and Reports: responsive layout and keyboard accessibility",
+    "actor": "QL",
+    "view": "Quality summary",
+    "tags": "@compatibility @p1 @m16 @m @release @regression @accessibility"
+  },
+  {
+    "id": "AUT-QG-17-008-V01",
+    "title": "Notifications: responsive layout and keyboard accessibility",
+    "actor": "QA",
+    "view": "Notifications",
+    "tags": "@compatibility @p1 @m17 @m @regression @accessibility"
+  },
+  {
+    "id": "AUT-QG-18-006-V01",
+    "title": "Audit Logs: responsive layout and keyboard accessibility",
+    "actor": "AU",
+    "view": "Audit history",
+    "tags": "@compatibility @p1 @m18 @m @regression @accessibility"
+  }
+]

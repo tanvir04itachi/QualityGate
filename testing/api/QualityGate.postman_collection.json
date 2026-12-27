@@ -1,0 +1,35 @@
+{
+  "info": {
+    "name": "QualityGate local developer API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "api",
+      "value": "http://127.0.0.1:4000/api/v1"
+    }
+  ],
+  "item": [
+    {
+      "name": "health/live",
+      "request": {
+        "method": "GET",
+        "url": "{{api}}/health/live"
+      }
+    },
+    {
+      "name": "health/ready",
+      "request": {
+        "method": "GET",
+        "url": "{{api}}/health/ready"
+      }
+    },
+    {
+      "name": "me",
+      "request": {
+        "method": "GET",
+        "url": "{{api}}/me"
+      }
+    }
+  ]
+}
