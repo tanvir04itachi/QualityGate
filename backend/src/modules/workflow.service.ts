@@ -73,6 +73,7 @@ async function event(c: Context, action: string, item: Item, reason?: string | n
   await c.tx.event.create({ data: { projectId: c.projectId, actorId: c.actor, action, target: item.key, targetId: item.id, reason: reason ?? null, detail: detail ?? { kind: item.kind } } });
 }
 
+const deployedReleaseStates = ['Released', 'Post-release Review', 'Completed', 'Rolled Back'];
 const pendingReleaseStates = ['Ready for QA', 'Testing', 'QA Review', 'Release Review', 'Authorized'];
 
 /**
@@ -303,6 +304,8 @@ export class WorkflowService {
       // FR-07-07: a defect raised from an attempt inherits its exact references.
       Object.assign(data, { attemptRevision: slot.revision, caseId: f.caseId, caseRevision: f.caseRevision, cycleId: f.cycleId, environmentId: f.environmentId, attempts: [{ slotId: slot.id, revision: slot.revision }] });
     }
+    // FR-08-09 / FR-11-08: a defect reported against a deployed release is a post-release defect from the start.
+    if (kind === 'defects' && data.releaseId) data.postRelease = deployedReleaseStates.includes((await find(c, data.releaseId, 'releases')).state);
     if (kind === 'modules' || kind === 'suites') {
       const siblings = await c.tx.item.findMany({ where: { projectId: c.projectId, kind, state: { not: 'Archived' }, title: { equals: input.title, mode: 'insensitive' } } });
       check(!siblings.some(s => (fields(s).parentId || null) === (data.parentId || null)), 'Name already exists in this location.');
@@ -486,6 +489,8 @@ export class WorkflowService {
         case 'revise': {
           allow(kind === 'cases' ? ['Approved', 'Rejected', 'Draft', 'Needs Review'] : ['Approved', 'Rejected', 'Draft'], writers, 'Draft');
           const next = parse(kinds[kind].form as z.ZodType<Fields>, v.data);
+          // A field left out keeps its stored value; the form's defaults are for new records only.
+          for (const field of Object.keys(next)) if (!Object.hasOwn(v.data!, field)) delete next[field];
           if (kind === 'requirements') await assertAcyclic(c, 'requirements', i.id, next.dependsOn || []);
           if (kind === 'cases') await this.validateCustom(c, next.custom);
           const before = { ...d };
@@ -853,7 +858,7 @@ export class WorkflowService {
           requireRole(c.roles, ['PM', 'QL', 'RM']);
           const rel = await find(c, v.releaseId, 'releases');
           d.releaseId = rel.id;
-          d.postRelease = ['Released', 'Post-release Review', 'Completed', 'Rolled Back'].includes(rel.state);
+          d.postRelease = deployedReleaseStates.includes(rel.state);
           break;
         }
         default:
@@ -954,10 +959,13 @@ export class WorkflowService {
     check(entry && !d.accepted?.[entry.name], 'Choose an unaccepted result.');
     const match = (d.matches as Record<string, Fields> | undefined)?.[entry.name];
     check(!match || !['quarantined', 'ambiguous', 'stale'].includes(match.status), 'Quarantined results cannot be accepted.');
-    // FR-15-03 / BR-13: where a mapping exists, only the mapped case version may receive the result.
+    // FR-15-03 / BR-13: only one active mapping makes a result evidence, and only for the mapped case version.
+    // It is read now, not at import, so a test mapped after the import can still be accepted (E2E-11).
     const mappings = await c.tx.item.findMany({
       where: { projectId: c.projectId, kind: 'mappings', state: 'Active', AND: [{ data: { path: ['externalName'], equals: entry.name } }, { data: { path: ['provider'], equals: d.provider } }] },
     });
+    check(mappings.length, 'This external test is not mapped. Map it to a reviewed case first.');
+    check(mappings.length === 1, 'This external test has several active mappings. Retire the extra ones first.');
     check(mappings.every(m => fields(m).caseId === test.id && fields(m).caseRevision === test.revision), 'This external test is mapped to a different case version.');
     check(
       f.category === 'Automation' && cycle.state === 'Active' && test.state === 'Approved' && test.revision === f.caseRevision && f.buildId === d.buildId && f.environmentId === d.environmentId,

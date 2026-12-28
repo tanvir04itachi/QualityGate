@@ -55,7 +55,7 @@ export class InsightsController {
       this.db.project.findUniqueOrThrow({ where: { id: p }, select: { id: true, key: true, name: true, description: true, platform: true, state: true, timezone: true, settings: true } }),
       this.db.item.groupBy({ by: ['kind', 'state'], where: { projectId: p }, _count: { _all: true } }),
       this.db.item.findMany({ where: { projectId: p, kind: 'releases' }, orderBy: { createdAt: 'desc' }, select: { id: true, key: true, title: true, state: true } }),
-      this.db.grant.findMany({ where: { projectId: p, user: { active: true } }, select: { role: true, user: { select: { id: true, name: true } } } }),
+      this.db.grant.findMany({ where: { projectId: p, user: { active: true, memberships: { some: { active: true, org: { projects: { some: { id: p } } } } } } }, select: { role: true, user: { select: { id: true, name: true } } } }),
     ]);
     const counts: Record<string, Record<string, number>> = {};
     for (const g of groups) (counts[g.kind] ||= {})[g.state] = g._count._all;
@@ -282,17 +282,18 @@ export class InsightsController {
   @Get('automation/flaky') async flaky(@Param('projectId', ParseUUIDPipe) p: string, @Req() r: ActorRequest) {
     await this.scoped(p, r, readers);
     const versions = await this.db.version.findMany({ where: { action: 'Automation accepted', item: { projectId: p, kind: 'slots' } }, orderBy: { createdAt: 'desc' }, select: { state: true, data: true, createdAt: true } });
-    const groups = new Map<string, { caseId: string; caseRevision: number; environmentId: string; outcomes: string[] }>();
+    const groups = new Map<string, { caseId: string; caseRevision: number; environmentId: string; dataset: string; outcomes: string[] }>();
     for (const v of versions) {
       const d = v.data as Fields;
-      const key = [d.caseId, d.caseRevision, d.environmentId].join('|');
-      const g = groups.get(key) || { caseId: d.caseId, caseRevision: d.caseRevision, environmentId: d.environmentId, outcomes: [] as string[] };
+      const dataset = d.dataset ?? 'default';
+      const key = [d.caseId, d.caseRevision, d.environmentId, dataset].join('|');
+      const g = groups.get(key) || { caseId: d.caseId, caseRevision: d.caseRevision, environmentId: d.environmentId, dataset, outcomes: [] as string[] };
       if (g.outcomes.length < 5) g.outcomes.push(v.state);
       groups.set(key, g);
     }
     const cases = await this.db.item.findMany({ where: { projectId: p, kind: 'cases', id: { in: [...groups.values()].map(g => g.caseId) } }, select: { id: true, key: true, title: true } });
     return {
-      definition: 'A mapped case is flaky when its last 5 accepted automated results on the same case version and environment contain both Passed and Failed, with at least 3 results.',
+      definition: 'A mapped case is flaky when its last 5 accepted automated results on the same case version, environment and dataset contain both Passed and Failed, with at least 3 results.',
       rows: [...groups.values()].map(g => ({
         ...g,
         case: cases.find(c => c.id === g.caseId) ?? null,

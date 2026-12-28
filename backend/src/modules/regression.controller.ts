@@ -178,7 +178,10 @@ export class RegressionController {
       for (const caseId of v.caseIds) {
         const test = await c.tx.item.findFirst({ where: { projectId: p, kind: 'cases', id: caseId } });
         if (!test) throw new NotFoundException('Case not found.');
-        slots.push(await this.flow.create(c, 'slots', { title: test.title, data: { caseId, cycleId: cycle.id, assigneeId: v.assigneeId, category: 'Regression', mandatory: !!fields(test).mandatory } }));
+        // FR-06-08: a case with datasets needs one slot per dataset.
+        const datasets = (fields(test).datasets as string[] | undefined) ?? [];
+        for (const dataset of datasets.length ? datasets : [undefined])
+          slots.push(await this.flow.create(c, 'slots', { title: test.title, data: { caseId, cycleId: cycle.id, assigneeId: v.assigneeId, category: 'Regression', mandatory: !!fields(test).mandatory, dataset } }));
       }
       return { cycle, slots: slots.map(s => ({ id: s.id, key: s.key })) };
     });

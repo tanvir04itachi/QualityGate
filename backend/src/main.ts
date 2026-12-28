@@ -45,13 +45,16 @@ class Health {
   }
 }
 
+/** §8.1: the database cannot be reached, or closed the connection. Commands carry an idempotency key, so a retry is safe. */
+const unavailable = (e: unknown) => (e as Error)?.name === 'PrismaClientInitializationError' || ['P1001', 'P1002', 'P1008', 'P1017', 'P2024'].includes((e as { code?: string })?.code ?? '');
+
 @Catch()
 class Errors implements ExceptionFilter {
   catch(e: unknown, host: ArgumentsHost) {
     const res = host.switchToHttp().getResponse<Response>(),
       code = (e as { code?: string })?.code;
     // P0001 is raised by the append-only history triggers.
-    const status = e instanceof HttpException ? e.getStatus() : code === 'P2002' || code === 'P2025' || code === 'P2034' ? 409 : (e as { type?: string })?.type === 'entity.too.large' ? 413 : 500;
+    const status = e instanceof HttpException ? e.getStatus() : code === 'P2002' || code === 'P2025' || code === 'P2034' ? 409 : (e as { type?: string })?.type === 'entity.too.large' ? 413 : unavailable(e) ? 503 : 500;
     const message =
       e instanceof HttpException
         ? e.message
@@ -59,12 +62,14 @@ class Errors implements ExceptionFilter {
           ? 'Record changed or already exists. Refresh and try again.'
           : status === 413
             ? 'Request exceeds the size limit.'
-            : 'The operation could not be completed.';
+            : status === 503
+              ? 'The service is temporarily unavailable. Please try again.'
+              : 'The operation could not be completed.';
     // §8.1: field errors on validation, current revision on a stale write.
     const body = e instanceof HttpException ? e.getResponse() : null;
     const { fieldErrors, currentRevision } = (body && typeof body === 'object' ? body : {}) as { fieldErrors?: unknown; currentRevision?: number };
     const requestId = res.getHeader('x-request-id');
-    if (status === 500) console.error(JSON.stringify({ level: 'error', event: 'unhandled', requestId, error: (e as Error)?.name, code }));
+    if (status === 500 || unavailable(e)) console.error(JSON.stringify({ level: 'error', event: 'unhandled', requestId, error: (e as Error)?.name, code }));
     res.status(status).json({ code: 'QG_' + status, message, ...(fieldErrors ? { fieldErrors } : {}), ...(currentRevision ? { currentRevision } : {}), requestId });
   }
 }

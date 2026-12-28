@@ -2,7 +2,8 @@
  * Lane D — HTTP checks through the real application: cross-tenant isolation of every
  * project-scoped read route, sessions, rate limits, error shape, logs and organization audit.
  */
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
+import { Prisma } from '@prisma/client';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { hash } from '@node-rs/argon2';
 import request from 'supertest';
@@ -160,6 +161,60 @@ describe('Sessions and request protection', () => {
     expect(last).toMatchObject({ event: 'request', method: 'POST', path: '/api/v1/auth/login', status: 429, requestId: expect.any(String), durationMs: expect.any(Number) });
     expect(lines.join('\n')).not.toContain(password);
     expect(lines.join('\n')).not.toContain(email);
+  });
+});
+
+describe('Interrupted and oversized requests', () => {
+  it('AT-37 answers 503 while the database is away, writes nothing, and works again afterwards', async () => {
+    const w = await createProject(db, ['PM']);
+    const jar = await signIn(w.people.PM);
+    const create = () => post(jar, `projects/${w.id}/records/requirements`, { title: 'R', data: { acceptance: 'x' } });
+    const away = () => Promise.reject(new Prisma.PrismaClientInitializationError('gone', '6', 'P1001'));
+    const logged = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    const spies = [logged, jest.spyOn(db, '$transaction').mockImplementation(away), jest.spyOn(db, '$queryRaw').mockImplementation(away as never)];
+    try {
+      expect((await http().get('/api/v1/health/live')).status).toBe(200);
+      expect((await http().get('/api/v1/health/ready')).status).toBe(503);
+      const res = await create();
+      expect([res.status, res.body.code]).toEqual([503, 'QG_503']);
+      expect(res.body.message).toMatch(/try again/i);
+      expect(JSON.stringify(res.body)).not.toMatch(/gone|prisma/i);
+      expect(logged).toHaveBeenCalledWith(expect.stringContaining('PrismaClientInitializationError'));
+    } finally {
+      spies.forEach(s => s.mockRestore());
+    }
+    expect(await db.item.count({ where: { projectId: w.id } })).toBe(0);
+    expect((await create()).status).toBe(201);
+  });
+
+  it('E2E-15 a repeated write after a lost response or a renewed session is stored once', async () => {
+    const w = await createProject(db, ['PM']);
+    const jar = await signIn(w.people.PM);
+    const send = (acceptance = 'x') => post(jar, `projects/${w.id}/records/requirements`, { title: 'R', data: { acceptance } }).set('idempotency-key', 'retry-1');
+    const first = await send();
+    await db.session.updateMany({ where: { userId: w.people.PM }, data: { expiresAt: new Date(Date.now() + 60000) } });
+    const access = jar.qg_access;
+    delete jar.qg_access;
+    expect((await send()).status).toBe(401);
+    jar.qg_access = access;
+    const renewed = await post(jar, 'auth/refresh');
+    expect(renewed.status).toBe(201);
+    keep(jar, renewed);
+    const again = await send();
+    expect([again.status, again.body.id]).toEqual([201, first.body.id]);
+    expect((await send('changed')).status).toBe(409);
+    expect(await db.item.count({ where: { projectId: w.id } })).toBe(1);
+  });
+
+  it('AT-40 refuses a malformed body with 400 and an oversized one with 413, storing nothing', async () => {
+    const w = await createProject(db, ['AE']);
+    const jar = await signIn(w.people.AE);
+    const path = `projects/${w.id}/records/automation`;
+    const raw = (body: string) => http().post('/api/v1/' + path).set('cookie', cookies(jar)).set('origin', 'http://localhost:3000').set('x-csrf-token', jar.qg_csrf).set('content-type', 'application/json').set('idempotency-key', randomUUID()).send(body);
+    expect((await raw('{"title":')).status).toBe(400);
+    const res = await raw(JSON.stringify({ title: 'x'.repeat(16 * 1024 * 1024) }));
+    expect([res.status, res.body.code]).toEqual([413, 'QG_413']);
+    expect(await db.item.count({ where: { projectId: w.id } })).toBe(0);
   });
 });
 

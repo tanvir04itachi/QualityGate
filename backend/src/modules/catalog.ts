@@ -5,6 +5,8 @@ export const contentRoles = ['PM', 'DEV', 'QA', 'AE', 'QL', 'RM', 'ST', 'AU'];
 export const allRoles = [...contentRoles, 'OA', 'PA'];
 const details = { notes: note.optional() };
 const design = { ...details, priority: z.enum(['P0', 'P1', 'P2', 'P3']).default('P2') };
+/** FR-10-01: an address with a user name or password would publish a credential to every project member. */
+const withoutCredentials = (value: string) => URL.canParse(value) && !new URL(value).username && !new URL(value).password;
 const ids = (max: number) => z.array(uuid).max(max);
 /** FR-06-02: ordered steps, either one text block or a list of action/expected pairs. */
 const steps = z.union([note, z.array(z.strictObject({ action: note, expected: note.optional() })).min(1).max(100)]);
@@ -86,7 +88,7 @@ export const kinds = {
       custom: z.record(z.string().max(40), z.union([z.string().max(400), z.number().finite(), z.boolean()])).optional(),
     }),
   },
-  environments: { prefix: 'ENV', state: 'Active', roles: ['PM', 'RM'], form: z.strictObject({ ...details, type: title.default('QA'), url: z.url({ protocol: /^https$/ }).max(500).optional() }) },
+  environments: { prefix: 'ENV', state: 'Active', roles: ['PM', 'RM'], form: z.strictObject({ ...details, type: title.default('QA'), url: z.url({ protocol: /^https$/ }).max(500).refine(withoutCredentials, 'Remove the user name and password from the address.').optional() }) },
   builds: {
     prefix: 'BLD',
     state: 'Registered',

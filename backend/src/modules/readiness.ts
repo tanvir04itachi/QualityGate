@@ -59,6 +59,9 @@ export async function evaluate(tx: Tx, release: Item) {
   const position = new Map(scopedSlots.map((s, i) => [s.id, i]));
   const scopedRevisions = new Set((d.requirements as Fields[]).map(r => r.id + '|' + r.revision));
   const tracedCases = new Set(links.filter(l => scopedRevisions.has(l.targetId + '|' + l.targetRevision)).map(l => l.sourceId + '|' + l.sourceRevision));
+  const projectDefects = await tx.item.findMany({ where: { projectId: p, kind: 'defects' }, orderBy: { id: 'asc' } });
+  // BR-11 (MVP, conservative): every project Critical defect is relevant, plus those of this candidate or release.
+  const relevantDefects = projectDefects.filter(i => fields(i).severity === 'Critical' || fields(i).buildId === d.buildId || fields(i).releaseId === release.id);
   const rows = (d.requirements as Fields[]).map(r => {
     const reqLinks = linksByRequirement.get(r.id) || [];
     const req = index.get(r.id);
@@ -104,12 +107,12 @@ export async function evaluate(tx: Tx, release: Item) {
       status,
       cases: [...new Set(linked.map(s => fields(s).caseId as string))].map(id => ({ id, key: casesById.get(id)?.key, revision: casesById.get(id)?.revision })),
       slots: linked.map(s => ({ id: s.id, key: s.key, state: s.state })),
+      // FR-09-01: resolved defects stay in the chain; only unresolved ones count in the gates.
+      defects: relevantDefects.filter(x => fields(x).requirementId === r.id).map(x => ({ id: x.id, key: x.key, state: x.state, severity: fields(x).severity, unresolved: activeDefect(x) })),
     };
   });
   const metrics = computeSlots(scopedSlots);
-  const defects = (await tx.item.findMany({ where: { projectId: p, kind: 'defects' }, orderBy: { id: 'asc' } })).filter(activeDefect);
-  // BR-11 (MVP, conservative): every unresolved project Critical defect is relevant.
-  const relevant = defects.filter(i => fields(i).severity === 'Critical' || fields(i).buildId === d.buildId || fields(i).releaseId === release.id);
+  const relevant = relevantDefects.filter(activeDefect);
   const designed = rows.filter(r => r.design).length,
     executed = rows.filter(r => r.executed).length,
     verifiedCount = rows.filter(r => r.verified).length;

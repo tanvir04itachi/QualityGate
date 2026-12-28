@@ -502,3 +502,44 @@ M  docs/implementation-progress/requirements.csv
 M  docs/quality/known-limitations.md
 A  testing/reports/developer/backend-p0.md
 
+2026-12-27T17:41:55+00:00  Git commit a73f7809389df7233bdf43ac733f31c46b44c299
+test: add P0 backend tests and fix the defects they found
+M	backend/package.json
+M	backend/src/common/validation.ts
+M	backend/src/modules/admin.controller.ts
+M	backend/src/modules/workflow.service.ts
+M	backend/test/db/acceptance.db.spec.ts
+A	backend/test/db/journey.ts
+A	backend/test/db/p0-automation-reporting.db.spec.ts
+A	backend/test/db/p0-design-execution.db.spec.ts
+A	backend/test/db/p0-identity.db.spec.ts
+A	backend/test/db/p0-release-gates.db.spec.ts
+M	docs/implementation-progress/requirements.csv
+M	docs/quality/known-limitations.md
+A	testing/reports/developer/backend-p0.md
+
+2026-12-28T15:11:27+00:00  Add the automation mapping form, refuse unmapped results (KL-06), add P1 backend tests and fix the defects they found
+M  backend/src/main.ts
+M  backend/src/modules/auth.controller.ts
+M  backend/src/modules/catalog.ts
+M  backend/src/modules/insights.controller.ts
+M  backend/src/modules/readiness.ts
+M  backend/src/modules/regression.controller.ts
+M  backend/src/modules/workflow.service.ts
+M  backend/test/db/api.db.spec.ts
+M  backend/test/db/p0-automation-reporting.db.spec.ts
+A  backend/test/db/p1-design.db.spec.ts
+A  backend/test/db/p1-execution.db.spec.ts
+A  backend/test/db/p1-projects.db.spec.ts
+A  backend/test/db/p1-release-collaboration.db.spec.ts
+M  backend/test/policy.spec.ts
+M  docs/implementation-progress/requirements.csv
+M  docs/quality/known-limitations.md
+M  frontend/src/app/page.tsx
+M  frontend/src/components/Fields.tsx
+M  frontend/src/features/Records.tsx
+A  frontend/src/features/RunResults.tsx
+M  frontend/src/features/config.ts
+M  testing/postman/collections/15-automation-results.postman_collection.json
+A  testing/reports/developer/backend-p1.md
+

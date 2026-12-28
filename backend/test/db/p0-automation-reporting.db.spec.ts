@@ -95,6 +95,24 @@ describe('Automation evidence', () => {
     expect((await j.evaluate()).metrics).toMatchObject({ passed: 1, total: 2, passRate: 50 });
   });
 
+  it('FR-15-03 / AT-28 / E2E-11 an unmapped result is never evidence; mapping its reviewed case makes the same run acceptable', async () => {
+    const j = await automated();
+    const run = await j.upload(junit());
+    const evidence = async () => [await read(j.auto.id), (await j.evaluate()).metrics];
+    const before = await evidence();
+    for (const role of ['AE', 'QL']) await refused(j.w, role, run.id, 'accept', { externalName: NAME, slotId: j.auto.id }, /not mapped/);
+    expect(await evidence()).toEqual(before);
+    // The same test name from another provider is a different external test.
+    await create(j.w, 'AE', 'mappings', 'Other CI', { externalName: NAME, provider: 'local', caseId: j.test.id });
+    await refused(j.w, 'AE', run.id, 'accept', { externalName: NAME, slotId: j.auto.id }, /not mapped/);
+    const map = await j.map();
+    await act(j.w, 'AE', map.id, 'retire', { notes: 'Wrong provider' });
+    await refused(j.w, 'AE', run.id, 'accept', { externalName: NAME, slotId: j.auto.id }, /not mapped/);
+    await j.map();
+    expect(await act(j.w, 'AE', run.id, 'accept', { externalName: NAME, slotId: j.auto.id })).toMatchObject({ state: 'Accepted' });
+    expect((await j.evaluate()).metrics).toMatchObject({ passed: 2, total: 2, passRate: 100 });
+  });
+
   it('FR-15-04 / AT-27 / E2E-10 returns the first run for an identical report and refuses different content', async () => {
     const j = await automated();
     await j.map();

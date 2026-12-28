@@ -1,4 +1,4 @@
-import { BadRequestException, Body, HttpException, ConflictException, Controller, ForbiddenException, Get, Post, Req, Res, UnauthorizedException, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, HttpException, ConflictException, Controller, ForbiddenException, Get, Post, Query, Req, Res, UnauthorizedException, UseGuards } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Throttle } from '@nestjs/throttler';
 import { config } from '../config/env';
@@ -124,9 +124,11 @@ export class AuthController {
       await tx.session.delete({where:{id:req.sid}});return this.issue(tx,grant.userId);
     });this.attach(res,s);return {ok:true};
   }
-  @Get('me') @UseGuards(SessionGuard) async me(@Req() req:ActorRequest){
+  @Get('me') @UseGuards(SessionGuard) async me(@Req() req:ActorRequest,@Query() raw:unknown={}){
+    // FR-03-06: archived projects stay reachable but are listed only on request.
+    const {archived}=parse(z.strictObject({archived:z.enum(['true','false']).optional()}),raw);
     const id=req.actor.id;
-    const orgs=await this.db.organization.findMany({where:accessible(id),select:{id:true,name:true,demoExpiresAt:true,memberships:{where:{userId:id},select:{admin:true}},projects:{where:{grants:{some:{userId:id}}},orderBy:{name:'asc'},select:{id:true,key:true,name:true,state:true,grants:{where:{userId:id},select:{role:true}}}}}});
+    const orgs=await this.db.organization.findMany({where:accessible(id),select:{id:true,name:true,demoExpiresAt:true,memberships:{where:{userId:id},select:{admin:true}},projects:{where:{grants:{some:{userId:id}},...(archived==='true'?{}:{state:{not:'Archived'}})},orderBy:{name:'asc'},select:{id:true,key:true,name:true,state:true,grants:{where:{userId:id},select:{role:true}}}}}});
     const user=await this.db.user.findUniqueOrThrow({where:{id},select:{preferences:true,mfaEnabled:true,emailVerifiedAt:true}});
     return {...req.actor,preferences:user.preferences,mfaEnabled:user.mfaEnabled,emailVerified:!!user.emailVerifiedAt,organizations:orgs};
   }
