@@ -543,3 +543,36 @@ M  frontend/src/features/config.ts
 M  testing/postman/collections/15-automation-results.postman_collection.json
 A  testing/reports/developer/backend-p1.md
 
+2026-12-28T15:11:42+00:00  Git commit 51edb13464b3911a84e6e742338e01dce3d9a521
+feat: add automation mapping form, refuse unmapped results and add P1 backend tests
+M	backend/src/main.ts
+M	backend/src/modules/auth.controller.ts
+M	backend/src/modules/catalog.ts
+M	backend/src/modules/insights.controller.ts
+M	backend/src/modules/readiness.ts
+M	backend/src/modules/regression.controller.ts
+M	backend/src/modules/workflow.service.ts
+M	backend/test/db/api.db.spec.ts
+M	backend/test/db/p0-automation-reporting.db.spec.ts
+A	backend/test/db/p1-design.db.spec.ts
+A	backend/test/db/p1-execution.db.spec.ts
+A	backend/test/db/p1-projects.db.spec.ts
+A	backend/test/db/p1-release-collaboration.db.spec.ts
+M	backend/test/policy.spec.ts
+M	docs/implementation-progress/requirements.csv
+M	docs/quality/known-limitations.md
+M	frontend/src/app/page.tsx
+M	frontend/src/components/Fields.tsx
+M	frontend/src/features/Records.tsx
+A	frontend/src/features/RunResults.tsx
+M	frontend/src/features/config.ts
+M	testing/postman/collections/15-automation-results.postman_collection.json
+A	testing/reports/developer/backend-p1.md
+
+2026-12-28T16:27:30+00:00  Invalidation notices go to QL and RM only when a current evaluation or approval is withdrawn (KL-07); one database test added
+M  backend/src/modules/decisions.ts
+M  backend/src/modules/workflow.service.ts
+M  backend/test/db/p1-release-collaboration.db.spec.ts
+M  docs/quality/known-limitations.md
+M  testing/reports/developer/backend-p1.md
+

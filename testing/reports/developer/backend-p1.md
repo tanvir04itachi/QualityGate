@@ -50,8 +50,13 @@ Build: uncommitted working tree on top of `a73f780`, 2026-12-28. Local PostgreSQ
 
 Release reports stored before this change keep their original rows, without the defects.
 
+## Follow-up: invalidation notices (KL-07, 2026-12-28)
+
+By owner decision, QL and RM are told about an evidence change only when it withdraws a current evaluation or approval. The readiness revision still rises on every relevant change. One test was added to `p1-release-collaboration` for this (FR-17-01); it failed before the change.
+
+Build: uncommitted working tree on top of `51edb13`. `test:db`: 217 of 217 passed. An earlier full run, with other checks running beside it, had one timeout in the 10,000-slot gate test (O-06); that test took 7 s in the clean rerun. The results table above belongs to the earlier build.
+
 ## Not covered here
 
 - Partial rows need a browser check: FR-08-09, FR-17-02, FR-17-03, AT-37, AT-41, E2E-12 and E2E-15.
 - AT-36 is a browser scenario and stays Pending.
-- KL-07 needs an owner decision about invalidation notices.

@@ -130,6 +130,30 @@ describe('Notifications', () => {
     expect(await db.notice.count({ where: { userId: outsider.id } })).toBe(0);
   });
 
+  it('FR-17-01 sends an invalidation notice only when a current evaluation or approval is withdrawn', async () => {
+    const j = await journey();
+    const { w } = j;
+    const notices = () => told(w, j.release.id, 'invalidation');
+    const defect = () => create(w, 'DEV', 'defects', 'B', { notes: 'x', severity: 'Minor', priority: 'P3', buildId: j.build.id });
+    const readiness = async () => fields(await read(j.release.id)).readiness;
+    // Nothing evaluated yet: the change still counts against readiness, but nobody is told.
+    const start = await readiness();
+    await defect();
+    expect([await readiness(), await notices()]).toEqual([start + 1, []]);
+    // A current evaluation is withdrawn once; the next change has nothing left to withdraw.
+    await j.evaluate();
+    await defect();
+    expect(await notices()).toEqual(['QL', 'RM']);
+    await defect();
+    expect([await readiness(), await notices()]).toEqual([start + 3, ['QL', 'RM']]);
+    // The same holds for a sign-off and authorization.
+    await j.authorize();
+    await defect();
+    await defect();
+    expect(await notices()).toEqual(['QL', 'QL', 'RM', 'RM']);
+    expect((await j.invalidated()).slice(0, 2)).toEqual(['Testing', null]);
+  });
+
   it('AT-31 a retried reassignment notifies only the new assignee, once, with a correct unread count', async () => {
     const j = await journey();
     const slot = await j.extraSlot();

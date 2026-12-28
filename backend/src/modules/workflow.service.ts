@@ -6,7 +6,7 @@ import { accessible, Db, Tx } from '../common/db';
 import { parse, uuid } from '../common/validation';
 import { config } from '../config/env';
 import { Command, commentTargets, Kind, kinds, newItem } from './catalog';
-import { appendDecision, consumeDecisions, Decision, invalidateDecisions } from './decisions';
+import { appendDecision, consumeDecisions, Decision, hasCurrentDecision, invalidateDecisions } from './decisions';
 import { deployedTo, withDeployment } from './deployments';
 import { recordEvaluation } from './evaluations';
 import { parseAny, parseReport } from './imports';
@@ -107,7 +107,8 @@ async function invalidate(c: Context, item: Item, requirementId?: string) {
       ...invalidateDecisions(d, reason),
       readiness: (d.readiness || 0) + 1,
     });
-    await notifyInvalidation(c.tx, c.projectId, c.actor, saved, reason);
+    // Owner decision KL-07: tell QL and RM only when something current was withdrawn.
+    if (hasCurrentDecision(d)) await notifyInvalidation(c.tx, c.projectId, c.actor, saved, reason);
   }
 }
 

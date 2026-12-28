@@ -30,6 +30,9 @@ export function appendDecision(d: Fields, decision: Omit<Decision, 'id' | 'time'
   return entry;
 }
 
+/** True while the release holds a current evaluation or approval that an evidence change would withdraw. */
+export const hasCurrentDecision = (d: Fields) => !!(d.evaluation || d.signoff || d.authorization);
+
 /** Clear current evaluation and approvals, keeping an Invalidated record of each active decision. */
 export function invalidateDecisions(d: Fields, reason: string): Fields {
   const now = new Date().toISOString();
