@@ -214,4 +214,21 @@ describe('Import and regression scope', () => {
     expect((await read(cart.test.id)).state).toBe('Needs Review');
     expect((await read(search.test.id)).state).toBe('Approved');
   });
+
+  it('FR-04-05 confirming a flagged case links it to the new requirement version, so the next change flags it again', async () => {
+    const w = await createProject(db, ['PM', 'QA', 'QL']);
+    const req = await create(w, 'PM', 'requirements', 'Gift cards', { acceptance: 'a' });
+    await approve(w, 'PM', req.id);
+    const test = await create(w, 'QA', 'cases', 'Balance', { steps: 's', expected: 'e' });
+    await approve(w, 'QA', test.id);
+    await act(w, 'QA', test.id, 'link', { requirementId: req.id });
+    for (const acceptance of ['b', 'c']) {
+      await act(w, 'PM', req.id, 'revise', { data: { acceptance } });
+      await approve(w, 'PM', req.id);
+      expect((await read(test.id)).state).toBe('Needs Review');
+      const confirmed = await act(w, 'QL', test.id, 'confirm', { notes: 'Still right' });
+      const targetRevision = (await read(req.id)).revision;
+      expect(await db.link.findMany({ where: { sourceId: test.id, sourceRevision: confirmed.revision, removedAt: null } })).toMatchObject([{ targetId: req.id, targetRevision }]);
+    }
+  });
 });

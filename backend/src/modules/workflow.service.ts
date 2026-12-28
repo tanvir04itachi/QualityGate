@@ -545,7 +545,9 @@ export class WorkflowService {
           check((d.editorId || i.authorId) !== c.actor, 'An independent reviewer is required.');
           d.reviewNote = reason();
           d.reviewReasons = [];
-          const old = await c.tx.link.findMany({ where: { projectId: c.projectId, sourceId: i.id, sourceRevision: i.revision, removedAt: null } });
+          // Flagging saved a new revision, so the links still belong to the version that was approved before it.
+          const reviewed = await c.tx.version.findFirst({ where: { itemId: i.id, state: 'Approved' }, orderBy: { revision: 'desc' } });
+          const old = await c.tx.link.findMany({ where: { projectId: c.projectId, sourceId: i.id, sourceRevision: { gte: reviewed?.revision ?? i.revision }, removedAt: null } });
           after.push(async () => {
             const current = await find(c, i.id, 'cases');
             for (const l of old) {

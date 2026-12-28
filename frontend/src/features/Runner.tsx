@@ -9,10 +9,14 @@ import { api } from '../services/api';
 import { rememberItem } from '../services/location';
 import { refreshAll, useApi } from '../services/query';
 import { ActionForm } from './ActionForm';
+import { Bulk, BULK_LIMIT } from './Bulk';
+import { Thread } from './Comments';
 import { availableActions, createFields, human, RecordItem, states, writers } from './config';
+import { Attachments } from './Evidence';
 import { when } from './RecordDetail';
+import { Go, PersonOption } from './RecordView';
 
-type Scope = { project: string; roles: string[]; actor: string };
+type Scope = { project: string; roles: string[]; actor: string; go: Go };
 type Step = { action: string; expected?: string };
 const PAGE = 50;
 const outcomes = ['Passed', 'Failed', 'Blocked', 'Skipped'];
@@ -29,7 +33,7 @@ function StepList({ steps }: { steps: Step[] }) {
 }
 
 /** RUN-03: assigned cases on the left; the exact frozen case version and its attempt form on the right. */
-export function Runner({ project, roles, actor, item }: Scope & { item?: string }) {
+export function Runner({ project, roles, actor, go, item }: Scope & { item?: string }) {
   const base = `projects/${project}/records/`;
   const [q, setQ] = useState('');
   const [state, setState] = useState('');
@@ -38,22 +42,30 @@ export function Runner({ project, roles, actor, item }: Scope & { item?: string 
   const [page, setPage] = useState(1);
   const [chosen, setChosen] = useState<string | null>(item ?? null);
   const [creating, setCreating] = useState(false);
+  const [tester, setTester] = useState('');
+  const [several, setSeveral] = useState(false);
+  const [picked, setPicked] = useState<string[]>([]);
   const dirty = useRef(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const runner = useRef<HTMLDivElement>(null);
 
   const query = new URLSearchParams({
     page: String(page), limit: String(PAGE), order: 'asc', q, mine: String(mine),
-    ...(state ? { state } : {}), ...(cycleId ? { cycleId } : {}),
+    ...(state ? { state } : {}), ...(cycleId ? { cycleId } : {}), ...(tester ? { assigneeId: tester } : {}),
   });
+  const directory = useApi<{ userId: string; role: string }[]>(`projects/${project}/directory`, 60000);
+  const testers = [...new Set((directory.data || []).filter(m => ['QA', 'AE'].includes(m.role)).map(m => m.userId))];
+  const canBulk = roles.some(r => ['QA', 'AE', 'QL'].includes(r));
   const cycles = useApi<{ items: RecordItem[] }>(base + 'cycles?limit=100');
   const list = useApi<{ total: number; items: RecordItem[] }>(base + 'slots?' + query);
   const current = chosen ?? list.data?.items[0]?.id ?? null;
-  const filtered = !!(q || state || cycleId || mine);
+  const filtered = !!(q || state || cycleId || mine || tester);
 
   function filter(change: () => void) {
     change();
     setPage(1);
+    // Only slots on screen can be changed together.
+    setPicked([]);
   }
   function choose(id: string) {
     if (id === current) return;
@@ -80,10 +92,15 @@ export function Runner({ project, roles, actor, item }: Scope & { item?: string 
           <option value="">All statuses</option>
           {states.slots.map(s => <option key={s}>{s}</option>)}
         </select>
+        <select className="filter" aria-label="Filter by tester" value={tester} onChange={e => filter(() => { setTester(e.target.value); if (e.target.value) setMine(false); })}>
+          <option value="">All testers</option>
+          {testers.map(id => <PersonOption key={id} project={project} id={id} />)}
+        </select>
         <label className="check">
-          <input type="checkbox" checked={mine} onChange={e => filter(() => setMine(e.target.checked))} />
+          <input type="checkbox" checked={mine} onChange={e => filter(() => { setMine(e.target.checked); setTester(''); })} />
           Assigned to me
         </label>
+        {canBulk && <button aria-pressed={several} onClick={() => { setSeveral(v => !v); setPicked([]); }}>{several ? 'Stop selecting' : 'Select several'}</button>}
         {writers.slots.some(r => roles.includes(r)) && (
           <button className="primary" onClick={() => { setCreating(true); dialog.current?.showModal(); }}><Plus size={16} />Create record</button>
         )}
@@ -97,12 +114,13 @@ export function Runner({ project, roles, actor, item }: Scope & { item?: string 
             <Loading label="Loading test slots…" rows={6} />
           ) : !list.data.items.length ? (
             <Empty title={filtered ? 'No matching records.' : 'No test slots yet. A QA Lead adds them to a draft cycle.'}>
-              {filtered && <button onClick={() => filter(() => { setQ(''); setState(''); setCycle(''); setMine(false); })}>Clear filters</button>}
+              {filtered && <button onClick={() => filter(() => { setQ(''); setState(''); setCycle(''); setMine(false); setTester(''); })}>Clear filters</button>}
             </Empty>
           ) : (
             <ul>
               {list.data.items.map(s => (
-                <li key={s.id}>
+                <li key={s.id} className={several ? 'selectable' : undefined}>
+                  {several && <input type="checkbox" aria-label={'Select ' + s.key} checked={picked.includes(s.id)} disabled={!picked.includes(s.id) && picked.length >= BULK_LIMIT} onChange={e => setPicked(p => (e.target.checked ? [...p, s.id] : p.filter(id => id !== s.id)))} />}
                   <button aria-current={s.id === current ? 'true' : undefined} onClick={() => choose(s.id)}>
                     <span><small>{s.key}{s.data.dataset !== 'default' && ` · ${s.data.dataset}`}</small>{s.title}</span>
                     <Badge text={s.state} />
@@ -114,14 +132,14 @@ export function Runner({ project, roles, actor, item }: Scope & { item?: string 
           {!!list.data && list.data.total > PAGE && (
             <footer>
               {list.data.total} slots <span />
-              <button disabled={page === 1} onClick={() => setPage(p => p - 1)} aria-label="Previous page"><ArrowLeft size={14} /></button>
+              <button disabled={page === 1} onClick={() => { setPage(p => p - 1); setPicked([]); }} aria-label="Previous page"><ArrowLeft size={14} /></button>
               Page {page}
-              <button disabled={page * PAGE >= list.data.total} onClick={() => setPage(p => p + 1)} aria-label="Next page"><ArrowRight size={14} /></button>
+              <button disabled={page * PAGE >= list.data.total} onClick={() => { setPage(p => p + 1); setPicked([]); }} aria-label="Next page"><ArrowRight size={14} /></button>
             </footer>
           )}
         </div>
         <div ref={runner} className="runnerMain">
-          {current && <Slot key={current} id={current} project={project} roles={roles} actor={actor} onDirty={d => { dirty.current = d; }} />}
+          {several ? <Bulk project={project} roles={roles} slots={(list.data?.items || []).filter(s => picked.includes(s.id))} onClear={() => setPicked([])} /> : current && <Slot key={current} id={current} project={project} roles={roles} actor={actor} go={go} onDirty={d => { dirty.current = d; }} />}
         </div>
       </div>
 
@@ -138,7 +156,7 @@ export function Runner({ project, roles, actor, item }: Scope & { item?: string 
   );
 }
 
-function Slot({ id, project, roles, actor, onDirty }: Scope & { id: string; onDirty: (dirty: boolean) => void }) {
+function Slot({ id, project, roles, actor, go, onDirty }: Scope & { id: string; onDirty: (dirty: boolean) => void }) {
   const base = `projects/${project}/records/`;
   const slot = useApi<RecordItem>(base + 'slots/' + id);
   const d = slot.data?.data;
@@ -258,9 +276,14 @@ function Slot({ id, project, roles, actor, onDirty }: Scope & { id: string; onDi
         {defects.error ? <ErrorState error={defects.error} retry={() => defects.refetch()} /> : !defects.data?.items.length ? (
           <p className="muted">{defects.data ? 'None reported from this slot.' : 'Loading…'}</p>
         ) : (
-          <ul className="plain">{defects.data.items.map(b => <li key={b.id}>{b.key} · {b.title} <Badge text={b.data.severity} /> <Badge text={b.state} /></li>)}</ul>
+          <ul className="plain">{defects.data.items.map(b => <li key={b.id}><button className="link inline" onClick={() => go('defects', b.id)}>{b.key} · {b.title}</button> <Badge text={b.data.severity} /> <Badge text={b.state} /></li>)}</ul>
         )}
         <Attempts project={project} slot={s} />
+      </section>
+
+      <section className="panel slotBody">
+        <Attachments project={project} kind="slots" item={s} roles={roles} actor={actor} />
+        <Thread project={project} target={s} roles={roles} actor={actor} />
       </section>
     </>
   );

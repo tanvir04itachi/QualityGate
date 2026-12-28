@@ -29,9 +29,9 @@ export function Empty({ title, children }: { title: string; children?: ReactNode
 }
 
 type Ratio = { value: number | null; numerator: number; denominator: number };
-/** Rates always carry their counts. An empty denominator is N/A, never 0% or 100%. */
+/** An empty denominator is N/A, never 0% or 100%. Rounds down, so 94.9975% never reads as 95% (FR-12-08). */
 export const percent = (value: number | null | undefined) =>
-  value === null || value === undefined ? 'N/A' : Number(value.toFixed(2)) + '%';
+  value === null || value === undefined ? 'N/A' : Math.floor(value * 100 + 1e-9) / 100 + '%';
 
 export function Metric({ label, value, ratio, note, tone }: { label: string; value?: string | number; ratio?: Ratio; note?: string; tone?: 'bad' }) {
   return (
@@ -50,7 +50,7 @@ export function Distribution({ counts, total }: { counts: Record<string, number>
     <ul className="distribution">
       {outcomes.map(o => (
         <li key={o}>
-          <span>{o}</span>
+          <span>{o}<span className="srOnly"> slots</span></span>
           <span className="bar" aria-hidden="true">
             <i className={'fill-' + o.toLowerCase().replace(' ', '-')} style={{ width: (100 * (counts[o] || 0)) / total + '%' }} />
           </span>

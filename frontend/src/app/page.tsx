@@ -5,17 +5,29 @@ import { Activity, Bell, Boxes, ChevronRight, ClipboardList, GitPullRequest, Lay
 import { Toaster } from 'sonner';
 import { Account } from '../features/Account';
 import { Administration } from '../features/Administration';
+import { Approvals } from '../features/Approvals';
+import { Audit } from '../features/Audit';
+import { Automation } from '../features/Automation';
 import { groups, home, labels, roleNames } from '../features/config';
+import { Defects } from '../features/Defects';
 import { Entry } from '../features/Entry';
-import { Insights } from '../features/Insights';
+import { Gates } from '../features/Gates';
+import { Impact } from '../features/Impact';
+import { Inbox } from '../features/Inbox';
 import { Overview } from '../features/Overview';
+import { Platform } from '../features/Platform';
+import { Policies } from '../features/Policies';
 import { Records } from '../features/Records';
+import { Releases } from '../features/Releases';
+import { Reports } from '../features/Reports';
 import { Runner } from '../features/Runner';
-import { api, ApiError } from '../services/api';
-import { queryClient, useApi } from '../services/query';
+import { Cases, Cycles, Modules, Suites } from '../features/TestDesign';
+import { Trace } from '../features/Trace';
+import { api, ApiError, EXPIRED } from '../services/api';
+import { queryClient, refreshAll, useApi } from '../services/query';
+import { setZone } from '../services/time';
 
 const icons = [LayoutDashboard, ClipboardList, Boxes, GitPullRequest, Activity];
-const insights = ['reports', 'trace', 'gates', 'audit', 'notifications', 'impact'];
 const uuid = /^[0-9a-f-]{36}$/i;
 /** FR-03-06: archived projects never open by default; the selector lists them apart. */
 const current = (org: any): any[] => (org?.projects || []).filter((p: any) => p.state !== 'Archived');
@@ -27,6 +39,7 @@ function Workspace() {
   const [place, setPlace] = useState<{ view: string; item?: string }>({ view: '' });
   const [error, fail] = useState('');
   const [mobile, menu] = useState(false);
+  const [notice, setNotice] = useState('');
 
   const load = useCallback(async () => {
     try {
@@ -37,6 +50,7 @@ function Workspace() {
       const first = home[p?.grants[0]?.role || (org?.memberships[0]?.admin ? 'OA' : 'PA')] || 'reports';
       const wanted = url.get('view') || '';
       const item = url.get('item') || '';
+      setZone(user.preferences?.timezone);
       setMe(user);
       chooseOrg(org?.id || '');
       chooseProject(p?.id || '');
@@ -62,9 +76,16 @@ function Workspace() {
     const restore = (e: PageTransitionEvent) => { if (e.persisted) load(); };
     window.addEventListener('pageshow', restore);
     window.addEventListener('popstate', load);
+    const expired = () => {
+      queryClient.clear();
+      setNotice('Your session ended. Sign in again to continue.');
+      setMe((was: any) => (was ? null : was));
+    };
+    window.addEventListener(EXPIRED, expired);
     return () => {
       window.removeEventListener('pageshow', restore);
       window.removeEventListener('popstate', load);
+      window.removeEventListener(EXPIRED, expired);
     };
   }, [load]);
   const unread = useApi<{ unread: number }>(me && projectId ? `projects/${projectId}/notifications/count` : null);
@@ -72,7 +93,7 @@ function Workspace() {
   if (!me && error)
     return <main className="center"><h1>Workspace unavailable</h1><p role="alert">{error}</p><button onClick={load}>Retry connection</button></main>;
   if (me === undefined) return <main className="center"><ShieldCheck /><p>Opening QualityGate…</p></main>;
-  if (me === null) return <Entry onLogin={async () => { queryClient.clear(); await load(); }} />;
+  if (me === null) return <Entry notice={notice} onLogin={async () => { queryClient.clear(); setNotice(''); await load(); }} />;
 
   const org = me.organizations.find((o: any) => o.id === orgId);
   const p = org?.projects.find((x: any) => x.id === projectId);
@@ -96,7 +117,11 @@ function Workspace() {
     setPlace({ view, item: record });
     menu(false);
   }
-  const go = (view: string, record?: string) => address(view, projectId, orgId, record);
+  function go(view: string, record?: string) {
+    address(view, projectId, orgId, record);
+    // Colleagues change the same evidence: opening a screen, even the current one, reads it again.
+    void refreshAll();
+  }
   function switchTo(organization: any, project: any) {
     queryClient.clear();
     chooseOrg(organization.id);
@@ -119,14 +144,30 @@ function Workspace() {
   });
 
   const screen = () => {
-    if (active === 'account') return <Account name={me.name} updated={load} signedOut={() => { queryClient.clear(); setMe(null); }} />;
-    if (active === 'platform' || active === 'organization') return <Administration key={orgId + active} org={orgId} platform={active === 'platform'} />;
+    if (active === 'account') return <Account me={me} updated={load} signedOut={() => { queryClient.clear(); setNotice('Your password was changed. Sign in with the new one.'); setMe(null); }} />;
+    if (active === 'platform') return <Platform actor={me.id} updated={load} />;
+    if (active === 'organization') return <Administration key={orgId} org={orgId} name={org.name} actor={me.id} updated={load} />;
     if (!p || !can(active)) return <p>No project roles assigned. Your organization administrator can grant project access.</p>;
     const key = [me.id, p.id, active, item].join();
     if (active === 'overview') return <Overview key={key} project={p.id} can={can} go={go} />;
-    if (active === 'slots') return <Runner key={key} project={p.id} roles={roles} actor={me.id} item={item} />;
-    if (insights.includes(active)) return <Insights key={key} project={p.id} view={active} />;
-    return <Records key={key} project={p.id} view={active} roles={roles} actor={me.id} item={item} />;
+    if (active === 'slots') return <Runner key={key} project={p.id} roles={roles} actor={me.id} go={go} item={item} />;
+    const release = { project: p.id, roles, actor: me.id, go, item };
+    if (active === 'releases') return <Releases key={key} {...release} />;
+    if (active === 'approvals') return <Approvals key={key} {...release} />;
+    if (active === 'gates') return <Gates key={key} {...release} />;
+    if (active === 'modules') return <Modules key={key} {...release} org={orgId} updated={load} />;
+    if (active === 'cases') return <Cases key={key} {...release} />;
+    if (active === 'suites') return <Suites key={key} {...release} />;
+    if (active === 'cycles') return <Cycles key={key} {...release} />;
+    if (active === 'defects') return <Defects key={key} {...release} />;
+    if (active === 'policies') return <Policies key={key} {...release} />;
+    if (active === 'automation') return <Automation key={key} {...release} />;
+    if (active === 'impact') return <Impact key={key} {...release} />;
+    if (active === 'trace') return <Trace key={key} {...release} />;
+    if (active === 'reports') return <Reports key={key} {...release} org={orgId} />;
+    if (active === 'audit') return <Audit key={key} project={p.id} org={orgId} roles={roles} go={go} />;
+    if (active === 'notifications') return <Inbox key={key} project={p.id} can={can} go={go} />;
+    return <Records key={key} view={active} {...release} />;
   };
 
   return (

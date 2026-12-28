@@ -5,6 +5,7 @@ import { Badge } from '../components/Status';
 import { useApi } from '../services/query';
 import { RecordItem } from './config';
 import { when } from './RecordDetail';
+import { observed, required } from './ReleaseParts';
 
 type Go = (view: string, item?: string) => void;
 
@@ -104,8 +105,8 @@ export function Overview({ project, can, go }: { project: string; can: (view: st
                 <li key={g.key}>
                   <div>
                     <small>{g.key}</small>
-                    {can('gates') ? <button className="link" onClick={() => go('gates')}>{g.label}</button> : g.label}
-                    <small>{g.actual === null ? 'No evidence' : `Observed ${Number(g.actual.toFixed(2))}`}, required {g.threshold}</small>
+                    {can('gates') ? <button className="link" onClick={() => go('gates', release?.id)}>{g.label}</button> : g.label}
+                    <small>Observed: {observed(g)}. Required: {required(g).toLowerCase()}.</small>
                   </div>
                   <Badge text={g.result === 'FAIL' ? 'Failed' : 'Unknown'} />
                 </li>

@@ -2,36 +2,51 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, ChevronRight, Plus, Search, X } from 'lucide-react';
 import { Empty, ErrorState, Loading } from '../components/States';
+import { OwnerKind } from '../components/Reference';
 import { Badge } from '../components/Status';
 import { rememberItem } from '../services/location';
-import { useApi } from '../services/query';
+import { useAll, useApi } from '../services/query';
 import { ActionForm } from './ActionForm';
-import { availableActions, columns, createFields, human, labels, RecordItem, states, writers } from './config';
-import { DataList, History, Value } from './RecordDetail';
-import { RunResults } from './RunResults';
+import { columns, createFields, filters, human, RecordItem, sorts, states, titleOf, writers } from './config';
+import { Value } from './RecordDetail';
+import { Go, RecordView } from './RecordView';
 
 const PAGE = 25;
 const badged = ['priority', 'severity'];
 
-export function Records({ project, view, roles, actor, item }: { project: string; view: string; roles: string[]; actor: string; item?: string }) {
-  const kind = view === 'approvals' ? 'releases' : view;
+type Props = {
+  project: string;
+  view: string;
+  roles: string[];
+  actor: string;
+  item?: string;
+  go: Go;
+  /** Opens a full screen for the record instead of the dialog. */
+  onOpen?: (id: string) => void;
+  /** One of several lists on a screen, so its open record stays out of the address. */
+  embedded?: boolean;
+};
+
+export function Records({ project, view, roles, actor, item, go, onOpen, embedded }: Props) {
+  const kind = view;
+  const name = titleOf(kind);
   const base = `projects/${project}/records/${kind}`;
   const [page, setPage] = useState(1);
   const [q, setQ] = useState('');
   const [state, setState] = useState('');
   const [mine, setMine] = useState(!item && kind === 'defects' && roles.includes('DEV'));
   const [openId, setOpenId] = useState<string | null>(item ?? null);
-  const [action, setAction] = useState('');
-  const [preset, setPreset] = useState<Record<string, string>>();
+  const [creating, setCreating] = useState(false);
+  const [narrow, setNarrow] = useState<Record<string, string>>({});
+  const [sort, setSort] = useState('created.desc');
   const dialog = useRef<HTMLDialogElement>(null);
 
-  const query = new URLSearchParams({ page: String(page), limit: String(PAGE), q, mine: String(mine), ...(state ? { state } : {}) });
+  const query = new URLSearchParams({ page: String(page), limit: String(PAGE), q, mine: String(mine), ...(state ? { state } : {}), ...narrow, sort: sort.split('.')[0], order: sort.split('.')[1] });
   const list = useApi<{ total: number; items: RecordItem[] }>(`${base}?${query}`);
   const detail = useApi<RecordItem>(openId ? `${base}/${openId}` : null);
   const selected = openId ? detail.data : undefined;
-  const available = selected ? availableActions(kind, selected, roles, actor) : [];
-  const canCreate = view !== 'approvals' && writers[kind]?.some(r => roles.includes(r));
-  const filtered = !!(q || state || mine);
+  const canCreate = writers[kind]?.some(r => roles.includes(r));
+  const filtered = !!(q || state || mine || Object.keys(narrow).length);
   const cols = columns[kind] || [];
 
   useEffect(() => {
@@ -39,23 +54,23 @@ export function Records({ project, view, roles, actor, item }: { project: string
   }, [item]);
 
   function open(record?: RecordItem) {
-    setPreset(undefined);
-    setAction(record ? '' : 'create');
+    if (record && onOpen) return onOpen(record.id);
+    setCreating(!record);
     setOpenId(record?.id ?? null);
-    rememberItem(record?.id ?? null);
+    if (!embedded) rememberItem(record?.id ?? null);
     dialog.current?.showModal();
   }
   /** Runs for the button, Escape and a finished form alike. */
   function closed() {
-    setAction('');
+    setCreating(false);
     setOpenId(null);
-    rememberItem(null);
+    if (!embedded) rememberItem(null);
   }
   function filter(change: () => void) {
     change();
     setPage(1);
   }
-  const clear = () => filter(() => { setQ(''); setState(''); setMine(false); });
+  const clear = () => filter(() => { setQ(''); setState(''); setMine(false); setNarrow({}); });
 
   return (
     <>
@@ -70,6 +85,12 @@ export function Records({ project, view, roles, actor, item }: { project: string
             {states[kind].map(s => <option key={s}>{s}</option>)}
           </select>
         )}
+        {Object.entries(filters[kind] || {}).map(([field, from]) => (
+          <NarrowBy key={field} project={project} field={field} from={from} value={narrow[field] || ''} onChange={v => filter(() => setNarrow(n => { const next = { ...n }; if (v) next[field] = v; else delete next[field]; return next; }))} />
+        ))}
+        <select className="filter" aria-label="Sort by" value={sort} onChange={e => filter(() => setSort(e.target.value))}>
+          {Object.entries(sorts).filter(([k]) => k !== 'priority.asc' || filters[kind]?.priority).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+        </select>
         {kind === 'defects' && (
           <label className="check">
             <input type="checkbox" checked={mine} onChange={e => filter(() => setMine(e.target.checked))} />
@@ -84,9 +105,9 @@ export function Records({ project, view, roles, actor, item }: { project: string
       ) : !list.data ? (
         <Loading label="Loading records…" rows={6} />
       ) : (
-        <div className="panel" role="region" aria-label={labels[view]} tabIndex={0}>
+        <div className="panel" role="region" aria-label={name} tabIndex={0}>
           {list.data.items.length > 0 ? (
-            <table>
+            <OwnerKind.Provider value={kind}><table>
               <thead>
                 <tr>
                   <th>Record</th>
@@ -105,15 +126,15 @@ export function Records({ project, view, roles, actor, item }: { project: string
                       <td key={c}>{badged.includes(c) && r.data[c] ? <Badge text={r.data[c]} /> : <Value project={project} field={c} value={c === 'authorId' ? r.authorId : r.data[c]} />}</td>
                     ))}
                     <td>v{r.revision}</td>
-                    <td><button aria-label={'Open ' + r.key} onClick={() => open(r)}><ChevronRight size={15} /></button></td>
+                    <td><button aria-label={(onOpen ? 'View ' : 'Open ') + r.key} onClick={() => open(r)}><ChevronRight size={15} /></button></td>
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></OwnerKind.Provider>
           ) : filtered ? (
             <Empty title="No matching records."><button onClick={clear}>Clear filters</button></Empty>
           ) : (
-            <Empty title={`${labels[view]}: nothing here yet.`}>{canCreate && <button onClick={() => open()}>Create the first record</button>}</Empty>
+            <Empty title={`${name}: nothing here yet.`}>{canCreate && <button onClick={() => open()}>Create the first record</button>}</Empty>
           )}
           <footer>
             {list.data.total} records <span />
@@ -126,52 +147,31 @@ export function Records({ project, view, roles, actor, item }: { project: string
 
       <dialog aria-labelledby="record-heading" ref={dialog} onClose={closed}>
         <div className="dialogHead">
-          <small>{selected?.key || labels[view]}</small>
+          <small>{selected?.key || name}</small>
           <button aria-label="Close dialog" onClick={() => dialog.current?.close()}><X size={16} /></button>
         </div>
-        <h2 id="record-heading">{action === 'create' ? 'Create record' : selected?.title || 'Record'}</h2>
+        <h2 id="record-heading">{creating ? 'Create record' : selected?.title || 'Record'}</h2>
         {openId && detail.error && <ErrorState error={detail.error} retry={() => detail.refetch()} />}
         {openId && !selected && !detail.error && <Loading />}
         {selected && <><Badge text={selected.state} /><p>Revision {selected.revision}</p></>}
-        {action && (action === 'create' || selected) ? (
-          <ActionForm
-            key={action}
-            project={project}
-            kind={kind}
-            action={action}
-            item={selected}
-            fields={action === 'create' ? ['title', ...createFields[kind]] : available.find(a => a[0] === action)?.[3] || []}
-            initial={action === 'revise' ? selected?.data : preset}
-            onDone={() => dialog.current?.close()}
-            onCancel={selected && (() => setAction(''))}
-          />
+        {creating ? (
+          <ActionForm project={project} kind={kind} action="create" fields={['title', ...createFields[kind]]} onDone={() => dialog.current?.close()} />
         ) : (
-          selected && (
-            <>
-              <div className="actionRow">
-                {available.map(([a]) => <button key={a} onClick={() => { setPreset(undefined); setAction(a); }}>{human(a)}</button>)}
-              </div>
-              {kind === 'automation' && (
-                <RunResults
-                  key={selected.id}
-                  project={project}
-                  run={selected}
-                  canEdit={writers.mappings.some(r => roles.includes(r))}
-                  onAccept={externalName => { setPreset({ externalName }); setAction('accept'); }}
-                />
-              )}
-              <DataList project={project} data={selected.data} />
-              {!!selected.outgoing?.length && (
-                <>
-                  <h3>Trace links</h3>
-                  {selected.outgoing.map((l: any) => <p key={l.targetId + l.targetRevision}>{l.target.key} · {l.target.title} · v{l.targetRevision}</p>)}
-                </>
-              )}
-              <History project={project} versions={selected.versions || []} />
-            </>
-          )
+          selected && <RecordView key={selected.id} project={project} kind={kind} item={selected} roles={roles} actor={actor} go={go} onDone={() => dialog.current?.close()} />
         )}
       </dialog>
     </>
+  );
+}
+
+function NarrowBy({ project, field, from, value, onChange }: { project: string; field: string; from: string | string[]; value: string; onChange: (v: string) => void }) {
+  const fixed = Array.isArray(from);
+  const records = useAll(project, fixed ? '' : from, fixed ? null : 'archived=false');
+  const options = fixed ? from.map(v => [v, v]) : (records.data || []).map(r => [r.id, `${r.key} · ${r.title}`]);
+  return (
+    <select className="filter" aria-label={'Filter by ' + human(field).toLowerCase()} value={value} onChange={e => onChange(e.target.value)}>
+      <option value="">{human(field)}: any</option>
+      {options.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
+    </select>
   );
 }

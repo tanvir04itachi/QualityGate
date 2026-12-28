@@ -103,6 +103,7 @@ export function RunResults({ project, run, canEdit, onAccept }: { project: strin
                     <td><Badge text={r.outcome} /></td>
                     <td>
                       <Badge text={r.status} />{' '}
+                      {r.status === 'Quarantined' && run.data.matches[r.name].reason && <small>{run.data.matches[r.name].reason}</small>}
                       {canEdit && open && r.status === 'Unmapped' && <button aria-label={'Map ' + r.name} onClick={() => setMapping(r.name)}>Map</button>}
                       {canEdit && open && r.status === 'Mapped' && <button aria-label={'Accept ' + r.name} onClick={() => onAccept(r.name)}>Accept</button>}
                     </td>

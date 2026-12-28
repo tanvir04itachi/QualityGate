@@ -191,7 +191,10 @@ export function openapi(app: NestExpressApplication) {
 
 export async function start() {
   const app = await build();
-  await app.listen(cfg.PORT, cfg.HOST);
+  const server = await app.listen(cfg.PORT, cfg.HOST);
+  // The web server reuses idle connections. Closing them first (Node's default is 5 seconds) would fail a request already on its way.
+  server.keepAliveTimeout = 65000;
+  server.headersTimeout = 66000;
   return app;
 }
 if (require.main === module)
