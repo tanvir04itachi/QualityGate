@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import { Fields, values } from '../components/Fields';
 import { api } from '../services/api';
 import { createFields, RecordItem } from './config';
-import { Badge } from './Records';
+import { Badge } from '../components/Status';
 
 type Result = { name: string; outcome: string };
 const mapFields = ['title', ...createFields.mappings];
@@ -93,7 +93,7 @@ export function RunResults({ project, run, canEdit, onAccept }: { project: strin
         <p role="status">Loading mappings…</p>
       ) : (
         mapped && (
-          <div className="panel">
+          <div className="panel" role="region" aria-label="Test results" tabIndex={0}>
             <table>
               <thead><tr><th>External test</th><th>Outcome</th><th>Mapping</th></tr></thead>
               <tbody>

@@ -2,7 +2,8 @@
 import { useEffect,useState } from 'react';
 import { api } from '../services/api';
 import { human } from '../features/config';
-const resources:Record<string,string>={duplicateId:'defects',buildId:'builds',environmentId:'environments',planId:'plans',caseId:'cases',cycleId:'cycles',slotId:'slots',policyId:'policies',requirementId:'requirements',requirements:'requirements',slots:'slots',targetId:'requirements'};
+import { resources as linked } from './Reference';
+const resources:Record<string,string>={...linked,targetId:'requirements'};
 /** Offers only records that the server accepts for this form. */
 const filters:Record<string,string>={'mappings.caseId':'&state=Approved','automation.slotId':'&category=Automation'};
 const enums:Record<string,string[]>={severity:['Minor','Major','Critical','Trivial'],priority:['P2','P0','P1','P3'],category:['Functional','Smoke','Regression','Automation'],outcome:['Passed','Failed','Blocked','Skipped']};
@@ -26,10 +27,10 @@ export function Fields({names,project,kind,initial={}}:{names:string[],project:s
  if(f==='mandatory')return <label className="check" key={f}><input name={f} type="checkbox" defaultChecked={initial[f]??true}/>Mandatory slot</label>;
  return <label key={f}>{human(f)}{resources[f]||f==='assigneeId'?<select name={f} multiple={multiple} required defaultValue={multiple?[]:''}>{!multiple&&<option value="">Choose {human(f).toLowerCase()}</option>}{choices[f]?.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}</select>:
  f==='type'?<select name={f} defaultValue={initial[f]||'Functional'}>{(kind==='cycles'?['Functional','Smoke','Regression','UAT','Release Candidate','Hotfix','Custom']:['Functional','Nonfunctional']).map(v=><option key={v}>{v}</option>)}</select>:
- ['reviewDate','startDate','endDate'].includes(f)?<input name={f} type="date" required defaultValue={initial[f]}/>:enums[f]?<select name={f} defaultValue={initial[f]||enums[f][0]}>{enums[f].map(o=><option key={o}>{o}</option>)}</select>:
+ ['reviewDate','startDate','endDate'].includes(f)?<input name={f} type="date" required defaultValue={initial[f]}/>:enums[f]?<select name={f} required defaultValue={initial[f]||(f==='outcome'?'':enums[f][0])}>{f==='outcome'&&<option value="">Choose an outcome</option>}{enums[f].map(o=><option key={o}>{o}</option>)}</select>:
  ['passRate','design','completion','high'].includes(f)?<input name={f} type="number" required min={0} max={f==='high'?9999:100} defaultValue={initial[f]??({passRate:95,design:100,completion:100,high:2}[f])}/>:
  ['title','dataset','externalId','externalName','provider'].includes(f)?<input name={f} required maxLength={160} defaultValue={initial[f]??({dataset:'default',provider:'local'}[f]||'')}/>:
- <textarea name={f} rows={f==='results'?6:3} required={!['notes','branch','preconditions','testData','outScope'].includes(f)} defaultValue={initial[f]||''}/>}</label>;
+ <textarea name={f} rows={f==='results'?6:3} required={kind==='defects'||!['notes','branch','preconditions','testData','outScope'].includes(f)} defaultValue={initial[f]||''}/>}</label>;
  })}</>;
 }
 export function values(form:HTMLFormElement,names:string[]){

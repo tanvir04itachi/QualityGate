@@ -27,7 +27,7 @@ try {
   await expect(p.getByRole('heading',{name:heading,exact:true})).toBeVisible({timeout:15000});
   if(role==='QL'){await expect(p.getByText('Unresolved critical defects',{exact:false}).first()).toBeVisible();await p.screenshot({path:path.join(output,'gates-desktop.png')});}
   if(role==='QA'){
-   await p.getByRole('button',{name:'Checkout preserves the order',exact:true}).click();await expect(p.getByRole('dialog')).toBeVisible();await p.getByRole('button',{name:'Close dialog'}).click();
+   await p.getByRole('region',{name:'Test slots'}).getByRole('button',{name:/Checkout preserves the order/}).click();await expect(p.getByRole('heading',{name:'Expected result'})).toBeVisible();
    await p.setViewportSize({width:390,height:844});await p.getByRole('button',{name:'Toggle navigation'}).click();await p.getByRole('button',{name:'Test cases',exact:true}).click();await expect(p.getByRole('heading',{name:'Test cases',exact:true})).toBeVisible();await p.screenshot({path:path.join(output,'cases-mobile.png')});
   }
   await p.getByRole('button',{name:'Sign out'}).click();await expect(p.getByLabel('Email address')).toBeVisible();await ctx.close();console.log('PASS · '+role+' landing and sign-out');

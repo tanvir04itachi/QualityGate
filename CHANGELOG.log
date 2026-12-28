@@ -576,3 +576,35 @@ M  backend/test/db/p1-release-collaboration.db.spec.ts
 M  docs/quality/known-limitations.md
 M  testing/reports/developer/backend-p1.md
 
+2026-12-28T16:33:54+00:00  Git commit 51f095cd19cf2b75da8e41dbf6544b5b5e25e4ba
+feat: send invalidation notices only when an evaluation or approval is withdrawn
+M	backend/src/modules/decisions.ts
+M	backend/src/modules/workflow.service.ts
+M	backend/test/db/p1-release-collaboration.db.spec.ts
+M	docs/quality/known-limitations.md
+M	testing/reports/developer/backend-p1.md
+
+2026-12-28T16:51:38+00:00  Frontend stage 1: Overview, execution runner, record lists with columns and filters, readable details and design tokens
+M  docs/implementation-progress/requirements.csv
+M  frontend/src/app/page.tsx
+M  frontend/src/app/style.css
+M  frontend/src/components/Fields.tsx
+A  frontend/src/components/Reference.tsx
+A  frontend/src/components/States.tsx
+A  frontend/src/components/Status.tsx
+A  frontend/src/features/ActionForm.tsx
+M  frontend/src/features/Administration.tsx
+M  frontend/src/features/Insights.tsx
+A  frontend/src/features/Overview.tsx
+A  frontend/src/features/RecordDetail.tsx
+M  frontend/src/features/Records.tsx
+M  frontend/src/features/RunResults.tsx
+A  frontend/src/features/Runner.tsx
+M  frontend/src/features/config.ts
+A  frontend/src/services/location.ts
+A  frontend/src/services/query.ts
+M  testing/developer-smoke/browser.mjs
+M  testing/reports/developer/cases-mobile.png
+A  testing/reports/developer/frontend-stage1.md
+M  testing/reports/developer/gates-desktop.png
+
