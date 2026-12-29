@@ -1,28 +1,32 @@
 'use client';
+import { useState } from 'react';
 import { Reference } from '../components/Reference';
 import { Distribution, Empty, ErrorState, Loading, Metric } from '../components/States';
 import { Badge } from '../components/Status';
 import { useApi } from '../services/query';
+import { rememberItem } from '../services/location';
 import { RecordItem } from './config';
 import { when } from './RecordDetail';
 import { observed, required } from './ReleaseParts';
+import { ReleasePicker } from './Releases';
 
 type Go = (view: string, item?: string) => void;
 
 /** §4: what is being released, whether it can go, and what stops it. */
-export function Overview({ project, can, go }: { project: string; can: (view: string) => boolean; go: Go }) {
+export function Overview({ project, can, go, item }: { project: string; can: (view: string) => boolean; go: Go; item?: string }) {
   const base = `projects/${project}/`;
+  const [chosen, setChosen] = useState(item ?? '');
   const overview = useApi(base + 'overview');
-  const release = overview.data?.currentRelease;
-  const dash = useApi(overview.data ? base + 'dashboard' + (release ? '?release=' + release.id : '') : null);
-  const summary = useApi(release ? base + 'summary?release=' + release.id : null);
+  const summary = useApi(base + 'summary' + (chosen ? '?release=' + chosen : ''));
+  const release = summary.data?.releases.find((row: RecordItem) => row.id === summary.data.selected);
+  const dash = useApi(summary.data ? base + 'dashboard' + (release ? '?release=' + release.id : '') : null);
   // Stakeholders read summaries only, so record details are not requested for them.
   const readsRecords = can('releases');
   const record = useApi<RecordItem>(release && readsRecords ? base + 'records/releases/' + release.id : null);
 
   const failed = [overview, dash, summary].find(x => x.error);
   if (failed) return <ErrorState error={failed.error!} retry={() => [overview, dash, summary].forEach(x => x.error && x.refetch())} />;
-  if (!overview.data || !dash.data || (release && !summary.data)) return <Loading label="Loading overview…" rows={6} />;
+  if (!overview.data || !dash.data || !summary.data) return <Loading label="Loading overview…" rows={6} />;
 
   const { execution, defects, coverage } = dash.data;
   const report = summary.data?.report;
@@ -36,6 +40,7 @@ export function Overview({ project, can, go }: { project: string; can: (view: st
 
   return (
     <>
+      {release && <div className="tools"><ReleasePicker releases={summary.data.releases} value={release.id} onChange={id => { setChosen(id); rememberItem(id); }} /></div>}
       <div className="metrics">
         <Metric label="Execution completion" ratio={execution.completion} />
         <Metric label="Pass rate" ratio={execution.passRate} />

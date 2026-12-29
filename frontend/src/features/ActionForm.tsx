@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import { Fields, values } from '../components/Fields';
 import { api, ApiError } from '../services/api';
 import { refreshAll } from '../services/query';
-import { actionName, human, notesRequired, reasonRequired, RecordItem } from './config';
+import { actionName, notesRequired, reasonRequired, RecordItem } from './config';
 
 type Props = {
   project: string;
@@ -38,9 +38,12 @@ export function ActionForm({ project, kind, action, fields, item, initial, fixed
     setError(null);
     try {
       const input = values(e.currentTarget, fields, kind);
-      // The server keeps the stored value of a field that is left out, so say so instead of seeming to clear it.
-      const cleared = action === 'revise' && !['policies', 'steps'].includes(kind) ? fields.filter(f => f !== 'custom' && input[f] === undefined && initial?.[f] !== undefined && initial[f] !== null && initial[f] !== '') : [];
-      if (cleared.length) throw new Error(`These fields already have a value and cannot be emptied: ${cleared.map(human).join(', ')}. Enter a new value or restore the old one.`);
+      if (action === 'revise' && kind !== 'policies') {
+        const visible = new FormData(e.currentTarget);
+        for (const field of fields) {
+          if (field !== 'title' && visible.has(field) && input[field] === undefined && initial?.[field] != null) input[field] = null;
+        }
+      }
       let saved: RecordItem;
       if (action === 'create') {
         const { title, ...data } = input;

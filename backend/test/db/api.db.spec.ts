@@ -88,7 +88,7 @@ describe('AT-02 cross-tenant reads over HTTP', () => {
       path.endsWith('releases/compare') ? `?a=${x.ids.releases}&b=${x.ids.releases}` : path.endsWith('cycles/compare') ? `?a=${x.ids.cycles}&b=${x.ids.cycles}` : path.endsWith('{id}/compare') ? '?from=1&to=1' : path.endsWith('summary.csv') ? `?release=${x.ids.releases}` : '';
     const fill = (path: string, project: string, x: typeof a, kind = 'defects') =>
       path
-        .replace('{projectId}', project).replace('{kind}', kind).replace('{id}', x.ids[kind]).replace('{releaseId}', x.ids.releases).replace('{cycleId}', x.ids.cycles)
+        .replace('{orgId}', x.w.orgId).replace('{projectId}', project).replace('{kind}', kind).replace('{id}', x.ids[kind]).replace('{releaseId}', x.ids.releases).replace('{cycleId}', x.ids.cycles)
         .replace('{planId}', x.ids.plans).replace('{caseId}', x.ids.cases).replace('{evaluationId}', x.evaluation).replace('{attachmentId}', x.file).replace('{dataset}', 'defects') + query(path, x);
     for (const path of routes) {
       const direct = await get(jar, fill(path, b.w.id, b));

@@ -127,6 +127,18 @@ describe('FR-02-05 project isolation', () => {
     expect((await act(w, 'PM', req.id, 'revise', { data: { acceptance: 'y', moduleId: kept.id } })).revision).toBe(2);
     await expect(act(w, 'PM', req.id, 'revise', { data: { acceptance: 'y', moduleId: late.id } })).rejects.toThrow(/Archived/);
   });
+
+  it('clears optional fields in a new revision while preserving omitted fields and prior evidence', async () => {
+    const w = await project(['PM']);
+    const module = await w.item('modules', 'MOD', 'Active');
+    const req = await create(w, 'PM', 'requirements', 'R', { acceptance: 'Required', notes: 'Keep this', moduleId: module.id });
+    const revised = await act(w, 'PM', req.id, 'revise', { data: { acceptance: 'Updated', moduleId: null } });
+    expect(revised.data).toMatchObject({ acceptance: 'Updated', notes: 'Keep this' });
+    expect(revised.data).not.toHaveProperty('moduleId');
+    const original = await db.version.findUniqueOrThrow({ where: { itemId_revision: { itemId: req.id, revision: 1 } } });
+    expect(original.data).toHaveProperty('moduleId', module.id);
+    await expect(act(w, 'PM', req.id, 'revise', { data: { acceptance: null } })).rejects.toThrow();
+  });
 });
 
 describe('Design records', () => {

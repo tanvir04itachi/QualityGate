@@ -9,7 +9,7 @@ test('AUT-QG-01-002-V01 · active QA sign-in and session persistence @smoke @mod
 test('AUT-QG-01-002-V02 · generic sign-in denial @modules @m01',async({page})=>{
  const entry=new EntryPage(page);
  for(const email of ['qa@qualitygate.test','unregistered@example.test']){
-  await entry.signIn(email,'incorrect fixture password');await expect(page.getByRole('alert')).toHaveText('Invalid email or password.');await entry.expectSignedOut();
+  await entry.signIn(email,'incorrect fixture password');await expect(page.getByRole('main').getByRole('alert')).toHaveText('Invalid email or password.');await entry.expectSignedOut();
  }
 });
 

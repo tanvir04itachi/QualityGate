@@ -73,13 +73,19 @@ model OrgEvent {
 
 model Ticket {
   hash      String   @id
+  id        String   @unique @default(uuid()) @db.Uuid
   kind      String
   userId    String   @db.Uuid
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   expiresAt DateTime
   data      Json?
+  orgId     String? @db.Uuid
+  org       Organization? @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  acceptedAt DateTime?
+  revokedAt DateTime?
 
   @@index([userId, kind])
+  @@index([orgId, expiresAt, id])
 }
 
 model Organization {
@@ -93,6 +99,7 @@ model Organization {
   memberships   Membership[]
   projects      Project[]
   events        OrgEvent[]
+  tickets       Ticket[]
 }
 
 model Membership {

@@ -4,6 +4,7 @@ import { Field } from '../components/Fields';
 import { Modal } from '../components/Modal';
 import { Empty, ErrorState, Loading } from '../components/States';
 import { Badge } from '../components/Status';
+import { Pager } from '../components/Pager';
 import { Tabbed } from '../components/Tabs';
 import { api } from '../services/api';
 import { useAction, useApi } from '../services/query';
@@ -33,6 +34,7 @@ export function Administration({ org, name, actor, updated }: { org: string; nam
       label="Organization administration"
       panels={[
         ['Members', () => <Members {...part} actor={actor} />],
+        ['Invitations', () => <Invitations org={org} />],
         ['Project roles', () => <Grants {...part} />],
         ['Projects', () => <Projects {...part} />],
         ['Organization', () => <Organization {...part} name={name} />],
@@ -99,6 +101,43 @@ function Invite({ org, onClose }: { org: string; onClose: () => void }) {
   );
 }
 
+type Invitation = { id: string; name: string; email: string; expiresAt: string; status: 'Pending' | 'Accepted' | 'Revoked' | 'Expired' };
+
+function Invitations({ org }: { org: string }) {
+  const [page, setPage] = useState(1);
+  const [open, setOpen] = useState(false);
+  const base = `organizations/${org}/invitations`;
+  const { data, error, refetch } = useApi<{ total: number; items: Invitation[] }>(`${base}?page=${page}`);
+  const revoke = useAction();
+  return (
+    <div className="stack">
+      <div className="tools"><button className="primary" onClick={() => { setPage(1); setOpen(true); }}>Invite member</button></div>
+      {open && <Invite org={org} onClose={() => setOpen(false)} />}
+      {revoke.error && <p role="alert">{revoke.error}</p>}
+      {error ? <ErrorState error={error} retry={() => refetch()} /> : !data ? <Loading /> : (
+        <div className="panel" role="region" aria-label="Invitations" tabIndex={0}>
+          {!data.total ? <Empty title="No invitations issued." /> : (
+            <>
+              <table>
+                <thead><tr><th>Invitee</th><th>Status</th><th>Expires</th><th><span className="srOnly">Actions</span></th></tr></thead>
+                <tbody>{data.items.map(i => (
+                  <tr key={i.id}>
+                    <td>{i.name}<small>{i.email}</small></td><td><Badge text={i.status} /></td><td>{when(i.expiresAt)}</td>
+                    <td>{i.status === 'Pending' && <button disabled={revoke.busy} aria-label={`Revoke invitation for ${i.email}`} onClick={() => {
+                      if (confirm(`Revoke the invitation for ${i.email}?`)) void revoke.run(() => api(`${base}/${i.id}/revoke`, {}), 'Invitation revoked');
+                    }}>Revoke</button>}</td>
+                  </tr>
+                ))}</tbody>
+              </table>
+              <Pager page={page} total={data.total} size={50} noun="invitations" onChange={setPage} />
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Manage({ org, member, self, onClose }: { org: string; member: Member; self: boolean; onClose: () => void }) {
   const { busy, error, run } = useAction();
   const [token, setToken] = useState('');
@@ -132,8 +171,8 @@ function Manage({ org, member, self, onClose }: { org: string; member: Member; s
 function Grants({ org, data, updated }: Part) {
   const templates = useApi<Template[]>(`organizations/${org}/templates`);
   const [project, setProject] = useState(data.projects[0]?.id ?? '');
-  // Current roles come from the project itself, which only its own members may open.
-  const current = useApi(project ? `projects/${project}/overview` : null);
+  const [page, setPage] = useState(1);
+  const current = useApi<{ total: number; items: { userId: string; role: string; name: string }[] }>(project ? `organizations/${org}/projects/${project}/grants?page=${page}` : null);
   const grant = useAction();
   const revoke = useAction();
   const save = useAction();
@@ -162,7 +201,7 @@ function Grants({ org, data, updated }: Part) {
   if (!data.projects.length) return <div className="panel"><Empty title="Create a project first." /></div>;
   return (
     <div className="stack">
-      <label className="picker">Project<select value={project} onChange={e => setProject(e.target.value)}>{data.projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+      <label className="picker">Project<select value={project} onChange={e => { setProject(e.target.value); setPage(1); revoke.setError(''); }}>{data.projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
       <div className="split even">
         <form className="panel cardForm" onSubmit={submit} aria-label="Grant project role">
           <h2 className="flat">Grant a role</h2>
@@ -180,9 +219,15 @@ function Grants({ org, data, updated }: Part) {
         <section className="panel card">
           <h2>Current roles</h2>
           {revoke.error && <p role="alert">{revoke.error}</p>}
-          {current.data ? (
-            <ul className="rows">{current.data.members.map((m: any) => <li key={m.id}><div>{m.name}<div className="picks">{m.roles.map((r: string) => <button key={r} disabled={revoke.busy} aria-label={`Remove ${roleNames[r]} from ${m.name}`} onClick={() => take(m.id, r, m.name)}>{roleNames[r]} <span aria-hidden="true">×</span></button>)}</div></div></li>)}</ul>
-          ) : current.error ? <RevokeBlind members={members} busy={revoke.busy} onRevoke={take} /> : <p className="muted">Loading…</p>}
+          {current.error ? <ErrorState error={current.error} retry={() => current.refetch()} /> : !current.data ? <Loading /> : (
+            <>
+              {!current.data.total && <Empty title="No project roles assigned." />}
+              <ul className="rows">{current.data.items.map(g => (
+                <li key={g.userId + g.role}><div>{g.name}<small>{roleNames[g.role]}</small></div><button disabled={revoke.busy} aria-label={`Remove ${roleNames[g.role]} from ${g.name}`} onClick={() => take(g.userId, g.role, g.name)}>Remove</button></li>
+              ))}</ul>
+              {current.data.total > 0 && <Pager page={page} total={current.data.total} size={50} noun="role grants" onChange={setPage} />}
+            </>
+          )}
         </section>
       </div>
       <section className="panel card">
@@ -197,26 +242,6 @@ function Grants({ org, data, updated }: Part) {
         </form>
       </section>
     </div>
-  );
-}
-
-/** For a project the administrator has no role in: its current roles are not readable, but one can still be removed. */
-function RevokeBlind({ members, busy, onRevoke }: { members: Member[]; busy: boolean; onRevoke: (userId: string, role: string, name: string) => void }) {
-  return (
-    <form
-      aria-label="Remove project role"
-      onSubmit={e => {
-        e.preventDefault();
-        const fd = new FormData(e.currentTarget);
-        const m = members.find(x => x.userId === fd.get('userId'));
-        if (m) onRevoke(m.userId, String(fd.get('role')), m.user.name);
-      }}
-    >
-      <p className="muted">Current roles are listed only to people with a role in the project. You can still remove a role you know about.</p>
-      <Field label="Member to change">{a => <select {...a} name="userId" required defaultValue=""><option value="">Choose member</option>{members.map(m => <option key={m.userId} value={m.userId}>{m.user.name}</option>)}</select>}</Field>
-      <Field label="Role to remove">{a => <select {...a} name="role" required defaultValue=""><option value="">Choose role</option>{projectRoles.map(r => <option key={r} value={r}>{roleNames[r]}</option>)}</select>}</Field>
-      <div className="actionRow"><button disabled={busy}>Remove role</button></div>
-    </form>
   );
 }
 

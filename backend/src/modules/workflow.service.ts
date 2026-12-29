@@ -489,15 +489,29 @@ export class WorkflowService {
           break;
         case 'revise': {
           allow(kind === 'cases' ? ['Approved', 'Rejected', 'Draft', 'Needs Review'] : ['Approved', 'Rejected', 'Draft'], writers, 'Draft');
-          const next = parse(kinds[kind].form as z.ZodType<Fields>, v.data);
-          // A field left out keeps its stored value; the form's defaults are for new records only.
-          for (const field of Object.keys(next)) if (!Object.hasOwn(v.data!, field)) delete next[field];
+          const form = kinds[kind].form;
+          const shape: Record<string, z.ZodType> = form.shape;
+          const input = { ...v.data };
+          const clear = Object.keys(input).filter(field => {
+            if (input[field] !== null || !Object.hasOwn(shape, field)) return false;
+            const absent = shape[field].safeParse(undefined);
+            return absent.success && absent.data === undefined;
+          });
+          for (const field of clear) delete input[field];
+          const next = parse(form as z.ZodType<Fields>, input);
+          // Omitted values are retained. Explicit null clears an optional field.
+          for (const field of Object.keys(next)) if (!Object.hasOwn(input, field)) delete next[field];
           if (kind === 'requirements') await assertAcyclic(c, 'requirements', i.id, next.dependsOn || []);
           if (kind === 'cases') await this.validateCustom(c, next.custom);
           const before = { ...d };
+          for (const field of clear) delete d[field];
+          if (clear.includes('sharedSteps')) delete d.sharedSnapshot;
           Object.assign(d, next);
           await this.validateReferences(c, kind, d, before);
-          if (kind === 'plans' && d.likelihood && d.impact) d.riskScore = d.likelihood * d.impact;
+          if (kind === 'plans') {
+            if (d.likelihood && d.impact) d.riskScore = d.likelihood * d.impact;
+            else delete d.riskScore;
+          }
           if (kind === 'cases') after.push(() => this.flagMappings(c, i));
           d.editorId = c.actor;
           title = v.title || title;
@@ -611,7 +625,12 @@ export class WorkflowService {
         d.reason = reason();
       } else if (v.action === 'revise' && kind === 'steps') {
         allow(['Active'], [...kinds.steps.roles], 'Active');
-        Object.assign(d, parse(kinds.steps.form, v.data));
+        const input = { ...v.data };
+        if (input.notes === null) {
+          delete input.notes;
+          delete d.notes;
+        }
+        Object.assign(d, parse(kinds.steps.form, input));
       } else throw new BadRequestException('Unknown action.');
     } else if (kind === 'builds') {
       switch (v.action) {

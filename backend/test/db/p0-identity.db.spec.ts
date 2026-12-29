@@ -355,6 +355,7 @@ describe('Tenant isolation', () => {
     'organizations/{orgId}/grants': { projectId: b.w.id, userId: b.w.people.QA, role: 'QL' },
     'organizations/{orgId}/grants/revoke': { projectId: b.w.id, userId: b.w.people.QA, role: 'QA' },
     'organizations/{orgId}/invitations': { email: mail(), name: 'x' },
+    'organizations/{orgId}/invitations/{id}/revoke': {},
     'organizations/{orgId}/members/admin': { userId: b.w.people.QA, admin: true },
     'organizations/{orgId}/members/status': { userId: b.w.people.QA, active: false },
     'organizations/{orgId}/project-state': { projectId: b.w.id, state: 'On Hold', reason: 'x' },
@@ -425,6 +426,63 @@ describe('Tenant isolation', () => {
     const bulk = await post(jar, `projects/${a.w.id}/slots/bulk`, known['projects/{projectId}/slots/bulk']);
     expect(bulk.body).toMatchObject({ accepted: 0, rejected: 1 });
     expect(await contents(b)).toEqual(before);
+  });
+
+  it('ORG-04 lists invitation metadata and retains revoked, expired and accepted outcomes', async () => {
+    const { w, owner, org } = await workspace();
+    const other = await workspace();
+    const first = await invited(owner, org);
+    const expired = await invited(owner, org);
+    const used = await invited(owner, org);
+    await db.ticket.updateMany({ where: { orgId: w.orgId, user: { email: expired.email } }, data: { expiresAt: new Date(0) } });
+    const path = org + '/invitations';
+    expect(await status(get(other.owner, path))).toBe(404);
+    const read = async () => {
+      const response = await get(owner, path);
+      expect(response.status).toBe(200);
+      return response.body.items as Array<{ id: string; email: string; status: string }>;
+    };
+    const pending = (await read()).find(i => i.email === first.email)!;
+    expect(Object.keys(pending).sort()).toEqual(['email', 'expiresAt', 'id', 'name', 'status']);
+    expect(pending.status).toBe('Pending');
+    const revoke = `/invitations/${pending.id}/revoke`;
+    expect(await status(post(other.owner, other.org + revoke))).toBe(404);
+    expect(await status(post(owner, org + revoke))).toBe(201);
+    expect(await status(post({}, 'auth/invitations/accept', { token: first.token, password }))).toBe(403);
+    expect(await status(post({}, 'auth/invitations/accept', { token: used.token, password }))).toBe(201);
+    expect(await read()).toEqual(expect.arrayContaining([
+      expect.objectContaining({ email: first.email, status: 'Revoked' }),
+      expect.objectContaining({ email: expired.email, status: 'Expired' }),
+      expect.objectContaining({ email: used.email, status: 'Accepted' }),
+    ]));
+  });
+
+  it('ORG-03 allows an organization admin without a project grant to see project role metadata only', async () => {
+    const { w, owner, org } = await workspace();
+    await db.grant.delete({ where: { projectId_userId_role: { projectId: w.id, userId: w.people.PM, role: 'PM' } } });
+    const path = `${org}/projects/${w.id}/grants`;
+    const listed = await get(owner, path);
+    expect(listed.status).toBe(200);
+    expect(listed.body.items).toContainEqual({ userId: w.people.QA, role: 'QA', name: expect.any(String) });
+    expect(await status(get(owner, `projects/${w.id}/overview`))).toBe(404);
+    const other = await workspace();
+    expect(await status(get(owner, `${org}/projects/${other.w.id}/grants`))).toBe(404);
+    expect(await status(get(await signIn(w.people.QA), path))).toBe(404);
+  });
+
+  it('FR-16-08 lists publication history for project publishers and keeps withdrawn links unavailable', async () => {
+    const { w, owner } = await workspace();
+    const other = await workspace();
+    const release = { key: 'REL-001', title: 'Published release' };
+    const publicKey = randomBytes(20).toString('hex');
+    await db.publicSnapshot.create({ data: { projectId: w.id, actorId: w.people.PM, publicKey, metrics: { release } } });
+    const path = `projects/${w.id}/public-snapshots`;
+    expect(await status(get(other.owner, path))).toBe(404);
+    expect(await status(get(await signIn(w.people.QA), path))).toBe(403);
+    expect((await get(owner, path)).body).toEqual({ total: 1, items: [{ publicKey, release, createdAt: expect.any(String), revoked: false }] });
+    expect(await status(post(owner, `${path}/${publicKey}/revoke`))).toBe(201);
+    expect((await get(owner, path)).body.items[0].revoked).toBe(true);
+    expect(await status(get({}, `public/projects/${publicKey}/summary`))).toBe(404);
   });
 });
 

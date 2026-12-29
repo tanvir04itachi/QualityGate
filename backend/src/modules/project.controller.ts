@@ -117,7 +117,9 @@ export class ProjectController {
     await scope(this.db, p, r.actor.id);
     if (rid) parse(uuid, rid);
     const releases = await this.db.item.findMany({ where: { projectId: p, kind: 'releases' }, select: { id: true, key: true, title: true, state: true }, orderBy: { createdAt: 'desc' } });
-    const current = releases.find(r => !['Released', 'Completed', 'Rolled Back', 'Cancelled', 'Post-release Review'].includes(r.state)) || releases[0];
+    const current = releases.find(r => ['Ready for QA', 'Testing', 'QA Review', 'Release Review', 'Authorized'].includes(r.state))
+      ?? releases.find(r => ['Draft', 'In Development'].includes(r.state))
+      ?? releases[0];
     const item = await this.db.item.findFirst({ where: { projectId: p, kind: 'releases', id: rid || current?.id } });
     if (rid && !item) throw new NotFoundException();
     const d = item ? fields(item) : null;

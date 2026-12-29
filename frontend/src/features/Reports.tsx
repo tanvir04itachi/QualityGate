@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { Field } from '../components/Fields';
+import { Pager } from '../components/Pager';
 import { Distribution, Empty, ErrorState, Loading, Metric, percent } from '../components/States';
 import { Badge } from '../components/Status';
 import { Tabbed } from '../components/Tabs';
@@ -221,6 +222,9 @@ export function Portfolio({ org }: { org: string }) {
 
 /** ANA-05: aggregate figures of a released version, readable by anyone who has the link. */
 function PublicReports({ project }: { project: string }) {
+  const [page, setPage] = useState(1);
+  const base = `projects/${project}/public-snapshots`;
+  const snapshots = useApi<{ total: number; items: { publicKey: string; createdAt: string; revoked: boolean; release: { key: string; title: string } | null }[] }>(`${base}?page=${page}`);
   const releases = useAll(project, 'releases', '');
   const publish = useAction();
   const revoke = useAction();
@@ -229,18 +233,15 @@ function PublicReports({ project }: { project: string }) {
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const releaseId = new FormData(e.currentTarget).get('releaseId');
-    const r = await publish.run(() => api(`projects/${project}/public-snapshots`, { releaseId, reviewed: true }), 'Public report published');
-    if (r) setLink(`${window.location.origin}/quality/${r.value.publicKey}`);
-  }
-  async function withdraw(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const form = e.currentTarget;
-    const key = String(new FormData(form).get('link')).trim().match(/[0-9a-f]{40}/)?.[0];
-    if (!key) return revoke.setError('This is not a public report link.');
-    if (await revoke.run(() => api(`projects/${project}/public-snapshots/${key}/revoke`, {}), 'Public report withdrawn')) {
-      form.reset();
-      setLink('');
+    const r = await publish.run(() => api<{ publicKey: string }>(base, { releaseId, reviewed: true }), 'Public report published');
+    if (r) {
+      setPage(1);
+      setLink(`${window.location.origin}/quality/${r.value.publicKey}`);
     }
+  }
+  async function withdraw(key: string) {
+    if (!confirm('Withdraw this public report? Cached copies may remain visible for a few minutes.')) return;
+    if (await revoke.run(() => api(`${base}/${key}/revoke`, {}), 'Public report withdrawn') && link.endsWith(key)) setLink('');
   }
   return (
     <div className="split even">
@@ -251,15 +252,27 @@ function PublicReports({ project }: { project: string }) {
         <label className="check"><input type="checkbox" required />I reviewed these figures and they may be public</label>
         {publish.error && <p role="alert">{publish.error}</p>}
         <div className="actionRow"><button className="primary" disabled={publish.busy}>Publish report</button></div>
-        {link && <Secret label="Public link" value={link} note="Keep this link. You need it to withdraw the report later." />}
+        {link && <Secret label="Public link" value={link} note="Share this link to give someone access to the report." />}
       </form>
-      <form className="panel cardForm" onSubmit={withdraw} aria-label="Withdraw public report">
-        <h2 className="flat">Withdraw a report</h2>
-        <p>The link stops working. Copies kept by browsers or caches can remain visible for a few minutes.</p>
-        <Field label="Public link to withdraw">{a => <input {...a} name="link" required />}</Field>
+      <section className="panel card">
+        <h2 className="flat">Publication history</h2>
         {revoke.error && <p role="alert">{revoke.error}</p>}
-        <div className="actionRow"><button disabled={revoke.busy}>Withdraw report</button></div>
-      </form>
+        {snapshots.error ? <ErrorState error={snapshots.error} retry={() => snapshots.refetch()} /> : !snapshots.data ? <Loading /> : (
+          <>
+            {!snapshots.data.total && <Empty title="No public reports published." />}
+            <ul className="rows">{snapshots.data.items.map(row => (
+              <li key={row.publicKey}>
+                <div>{row.release ? `${row.release.key} · ${row.release.title}` : 'Release summary'}<small>{when(row.createdAt)}</small></div>
+                {row.revoked ? <Badge text="Withdrawn" /> : <div className="picks">
+                  <a className="button" href={`/quality/${row.publicKey}`} target="_blank" rel="noreferrer">Open report</a>
+                  <button disabled={revoke.busy} onClick={() => withdraw(row.publicKey)}>Withdraw report</button>
+                </div>}
+              </li>
+            ))}</ul>
+            {snapshots.data.total > 0 && <Pager page={page} total={snapshots.data.total} size={50} noun="public reports" onChange={setPage} />}
+          </>
+        )}
+      </section>
     </div>
   );
 }

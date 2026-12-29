@@ -1,4 +1,4 @@
-import {Body,Controller,ForbiddenException,Get,NotFoundException,Param,ParseUUIDPipe,Post,Req,Res,UseGuards} from '@nestjs/common';
+import {Body,Controller,ForbiddenException,Get,NotFoundException,Param,ParseUUIDPipe,Post,Query,Req,Res,UseGuards} from '@nestjs/common';
 import {Response} from 'express';
 import {config} from '../config/env';
 import {randomBytes} from 'node:crypto';
@@ -22,6 +22,16 @@ export class PublicController{
    if(!v.enabled){const projects=await tx.project.findMany({where:{orgId:id},select:{id:true}});await tx.publicSnapshot.updateMany({where:{projectId:{in:projects.map(p=>p.id)}},data:{revoked:true}});}
    return {enabled:v.enabled};
   },{isolationLevel:'Serializable'});
+ }
+ @Get('projects/:id/public-snapshots')@UseGuards(SessionGuard)async snapshots(@Param('id',ParseUUIDPipe)id:string,@Query()raw:unknown,@Req()r:ActorRequest){
+  const {page}=parse(z.strictObject({page:z.coerce.number().int().min(1).max(100000).default(1)}),raw);
+  return this.db.$transaction(async tx=>{
+   const c=await scope(tx,id,r.actor.id);requireRole(c.roles,['PM','QL']);
+   const where={projectId:id};
+   const total=await tx.publicSnapshot.count({where});
+   const rows=await tx.publicSnapshot.findMany({where,orderBy:[{createdAt:'desc'},{id:'desc'}],skip:(page-1)*50,take:50,select:{publicKey:true,createdAt:true,revoked:true,metrics:true}});
+   return {total,items:rows.map(({metrics,...row})=>({...row,release:(metrics as Record<string,unknown>).release??null}))};
+  });
  }
  @Post('projects/:id/public-snapshots')@UseGuards(SessionGuard)async publish(@Param('id',ParseUUIDPipe)id:string,@Req()r:ActorRequest,@Body()raw:unknown){
   const {releaseId}=parse(z.strictObject({releaseId:uuid,reviewed:z.literal(true)}),raw);

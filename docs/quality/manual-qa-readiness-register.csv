@@ -3,7 +3,7 @@ TC-QG-01-001,Authentication & Account Management,Bootstrap owner on clean instal
 2. Open first-run account setup.
 3. Enter valid display name, email and password; submit.
 4. Sign out and sign in using newly created credentials.
-5. Open account/workspace.",owner@example.test; Owner QA; 12–128 chars,Exactly one owner account is created; authorized initial workspace access works; password is masked and never displayed in profile,Not executed,P0,Positive,Not Run,Owner / invited QA,M,C1,FR-01-01; BR-01,SC-01-01,U + D evidence,,,,,,,Awaiting fixture and workflow verification
+5. Open account/workspace.",owner@example.test; Owner QA; 12–128 chars,Exactly one owner account is created; authorized initial workspace access works; password is masked and never displayed in profile,Not executed,P0,Positive,Not Run,Owner / invited QA,M,C1,FR-01-01; BR-01,SC-01-01,U + D evidence,,,,,,,Clean bootstrap fixture verified in Lane D. Owner run pending.
 TC-QG-01-002,Authentication & Account Management,Reject invalid or duplicate normalized email,Fresh invite and existing qa@example.test. Use isolated local QA and the applicable fixture: TD-01 / disposable invitations.,"1. Open the isolated local QA application or supplied authorized invitation/recovery/demo entry in a fresh browser context.
 2. Open invitation registration form.
 3. Submit each invalid dataset independently.
@@ -1099,7 +1099,7 @@ TC-QG-03-009,Project Management,Archived project retained and searchable,"Comple
 2. Open Projects and Overview.
 3. Archive with reason.
 4. Open default project listing; select archived filter.
-5. Open historical release as authorized auditor.",A1 disposable completed,Archived removed from active default; explicit filter/history retains evidence; no new work,Not executed,P1,State transition,Not Run,PM / AU,M,C1,FR-03-06; BR-05,SC-03-04,U + D evidence,,,,,,,Awaiting fixture and workflow verification
+5. Open historical release as authorized auditor.",A1 disposable completed,Archived removed from active default; explicit filter/history retains evidence; no new work,Not executed,P1,State transition,Not Run,PM / AU,M,C1,FR-03-06; BR-05,SC-03-04,U + D evidence,,,,,,,Archived project fixture verified in Lane D. Owner run pending.
 TC-QG-03-011,Project Management,Module dependencies stay inside project,E enabled; two A1 modules and B1 module. Use isolated local QA and the applicable fixture: TD-01 / TD-02.,"1. Sign in using PM in the authorized local QA context and choose the stated project/organization.
 2. Open Projects and Overview.
 3. Open dependency settings.
@@ -1407,7 +1407,7 @@ TC-QG-08-019,Defect & Bug Management,Kanban valid and forbidden drag,E enabled; 
 3. As assigned DEV drag Assigned→In Progress.
 4. Attempt In Progress→Closed.
 5. As ST try drag.
-6. Inspect list and board.",BUG-021,Permitted transition only; forbidden drag reverts/denied; list/history consistent,Not executed,P1,State transition,Not Run,DEV / QL,E,C3,FR-08-09,SC-08-08,U,,,,,,,Awaiting fixture and workflow verification
+6. Inspect list and board.",BUG-021,Permitted transition only; forbidden drag reverts/denied; list/history consistent,Not executed,P1,State transition,Not Run,DEV / QL,E,C3,FR-08-09,SC-08-08,U,,,,,,,Defect board fixture verified in Lane D. Owner run pending.
 TC-QG-08-021,Defect & Bug Management,Two simultaneous bug reports receive unique IDs,Two independently valid reports in same project. Use isolated local QA and the applicable fixture: TD-10.,"1. Sign in using QA-A / QA-A2 in the authorized local QA context and choose the stated project/organization.
 2. Open Defects.
 3. Open New Bug in each context.

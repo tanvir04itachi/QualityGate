@@ -10,6 +10,8 @@ import { digest } from './auth.controller';
 import {revokeDecisions} from './workflow.service';
 import { projectRoles } from './workspaces/seed';
 import { config } from '../config/env';
+const pageQuery=z.strictObject({page:z.coerce.number().int().min(1).max(100000).default(1)});
+const pageSize=50;
 @Controller()
 export class AdminController{
   constructor(readonly db:Db){}
@@ -97,6 +99,17 @@ export class AdminController{
       return {ok:true,roles};
     });
   }
+  @Get('organizations/:orgId/projects/:projectId/grants')@UseGuards(SessionGuard)async projectGrants(@Param('orgId',ParseUUIDPipe)o:string,@Param('projectId',ParseUUIDPipe)projectId:string,@Query()raw:unknown,@Req()r:ActorRequest){
+    const {page}=parse(pageQuery,raw);
+    return this.db.$transaction(async tx=>{
+      await this.admin(tx,o,r.actor.id);
+      if(!await tx.project.count({where:{id:projectId,orgId:o}}))throw new NotFoundException();
+      const where={projectId};
+      const total=await tx.grant.count({where});
+      const grants=await tx.grant.findMany({where,orderBy:[{userId:'asc'},{role:'asc'}],skip:(page-1)*pageSize,take:pageSize,select:{userId:true,role:true,user:{select:{name:true}}}});
+      return {total,items:grants.map(g=>({userId:g.userId,role:g.role,name:g.user.name}))};
+    });
+  }
   @Get('organizations/:orgId/templates')@UseGuards(SessionGuard)async templates(@Param('orgId',ParseUUIDPipe)o:string,@Req()r:ActorRequest){
     const org=await this.admin(this.db,o,r.actor.id);return ((org.settings as any)?.templates||[]);
   }
@@ -126,24 +139,49 @@ export class AdminController{
       return {ok:true};
     });
   }
+  @Get('organizations/:orgId/invitations')@UseGuards(SessionGuard)async invitations(@Param('orgId',ParseUUIDPipe)o:string,@Query()raw:unknown,@Req()r:ActorRequest){
+    const {page}=parse(pageQuery,raw);
+    return this.db.$transaction(async tx=>{
+      await this.admin(tx,o,r.actor.id);
+      const where={orgId:o,kind:{in:['invite','join']}};
+      const total=await tx.ticket.count({where});
+      const rows=await tx.ticket.findMany({where,take:pageSize,skip:(page-1)*pageSize,orderBy:[{expiresAt:'desc'},{id:'desc'}],select:{
+        id:true,expiresAt:true,acceptedAt:true,revokedAt:true,user:{select:{name:true,email:true}},
+      }});
+      const now=new Date();
+      return {total,items:rows.map(({acceptedAt,revokedAt,user,...row})=>({...row,...user,status:acceptedAt?'Accepted':revokedAt?'Revoked':row.expiresAt<=now?'Expired':'Pending'}))};
+    });
+  }
+  @Post('organizations/:orgId/invitations/:id/revoke')@UseGuards(SessionGuard)async revokeInvitation(@Param('orgId',ParseUUIDPipe)o:string,@Param('id',ParseUUIDPipe)id:string,@Req()r:ActorRequest){
+    return this.db.$transaction(async tx=>{
+      await tx.$queryRaw`SELECT id FROM "Organization" WHERE id=${o}::uuid FOR UPDATE`;
+      await this.admin(tx,o,r.actor.id);
+      const where={id,orgId:o,kind:{in:['invite','join']}};
+      const ticket=await tx.ticket.findFirst({where,select:{userId:true}});
+      if(!ticket)throw new NotFoundException();
+      const now=new Date();
+      const changed=await tx.ticket.updateMany({where:{...where,acceptedAt:null,revokedAt:null,expiresAt:{gt:now}},data:{revokedAt:now}});
+      if(!changed.count)throw new ConflictException('Only a pending invitation can be revoked.');
+      await orgEvent(tx,o,r.actor.id,'Invitation revoked',ticket.userId);
+      return {ok:true};
+    });
+  }
   @Post('organizations/:orgId/invitations')@UseGuards(SessionGuard)async invite(@Param('orgId',ParseUUIDPipe)o:string,@Body()raw:unknown,@Req()r:ActorRequest){
     const v=parse(z.strictObject({email,name:title}),raw);const token=randomBytes(32).toString('hex');
     const expiresAt=new Date(Date.now()+config().INVITATION_TTL_DAYS*86400000);
-    const kind=await this.db.$transaction(async tx=>{await this.admin(tx,o,r.actor.id);
+    const kind=await this.db.$transaction(async tx=>{
+      await tx.$queryRaw`SELECT id FROM "Organization" WHERE id=${o}::uuid FOR UPDATE`;
+      await this.admin(tx,o,r.actor.id);
       const existing=await tx.user.findUnique({where:{email:v.email},include:{memberships:{where:{orgId:o}}}});
-      if(existing){
-        // FR-02-02: an existing account joins through a link that only that signed-in identity can accept.
-        if(existing.memberships.length){
-          // FR-02-02: someone who never accepted gets a replacement link; the earlier link stops working.
-          if(existing.active||existing.passwordHash||!existing.memberships[0].active)throw new ConflictException('This account is already a member.');
-          await tx.ticket.deleteMany({where:{userId:existing.id,kind:'invite'}});
-          await tx.ticket.create({data:{hash:digest(token),userId:existing.id,kind:'invite',expiresAt}});await orgEvent(tx,o,r.actor.id,'Invitation issued',existing.id);return 'invite';
-        }
-        await tx.ticket.deleteMany({where:{userId:existing.id,kind:'join',data:{path:['orgId'],equals:o}}});
-        await tx.ticket.create({data:{hash:digest(token),userId:existing.id,kind:'join',expiresAt,data:{orgId:o}}});await orgEvent(tx,o,r.actor.id,'Invitation issued',existing.id);return 'join';
-      }
-      const user=await tx.user.create({data:{...v,active:false,memberships:{create:{orgId:o}}}});
-      await tx.ticket.create({data:{hash:digest(token),userId:user.id,kind:'invite',expiresAt}});await orgEvent(tx,o,r.actor.id,'Invitation issued',user.id);return 'invite';
+      const member=existing?.memberships[0];
+      if(member&&(existing?.active||existing?.passwordHash||!member.active))throw new ConflictException('This account is already a member.');
+      const user=existing??await tx.user.create({data:{...v,active:false,memberships:{create:{orgId:o}}}});
+      const kind=existing&&!member?'join':'invite';
+      const now=new Date();
+      await tx.ticket.updateMany({where:{userId:user.id,orgId:o,kind,acceptedAt:null,revokedAt:null,expiresAt:{gt:now}},data:{revokedAt:now}});
+      await tx.ticket.create({data:{hash:digest(token),userId:user.id,kind,expiresAt,orgId:o}});
+      await orgEvent(tx,o,r.actor.id,'Invitation issued',user.id);
+      return kind;
     });return {invitation:token,kind,expiresAt};
   }
   @Post('organizations')@UseGuards(SessionGuard)async newOrg(@Req()r:ActorRequest,@Body()raw:unknown){
@@ -206,20 +244,32 @@ export class AdminController{
   @Post('auth/invitations/accept')async accept(@Body()raw:unknown){
     const v=parse(z.strictObject({token:z.string().length(64),password}),raw);const h=await hash(v.password);
     await this.db.$transaction(async tx=>{const ticket=await tx.ticket.findUnique({where:{hash:digest(v.token)}});
-      if(!ticket||ticket.kind!=='invite'||ticket.expiresAt<=new Date())throw new ForbiddenException('Invitation unavailable.');
-      await tx.ticket.delete({where:{hash:ticket.hash}});await tx.user.update({where:{id:ticket.userId},data:{active:true,passwordHash:h}});
-      for(const m of await tx.membership.findMany({where:{userId:ticket.userId}}))await orgEvent(tx,m.orgId,ticket.userId,'Invitation accepted',ticket.userId);
+      if(!ticket?.orgId||ticket.kind!=='invite')throw new ForbiddenException('Invitation unavailable.');
+      await tx.$queryRaw`SELECT id FROM "Organization" WHERE id=${ticket.orgId}::uuid FOR UPDATE`;
+      const orgId=ticket.orgId;
+      const member=await tx.membership.findFirst({where:{orgId,userId:ticket.userId,active:true,org:{active:true,demoExpiresAt:null},user:{active:false,passwordHash:null}}});
+      if(!member)throw new ForbiddenException('Invitation unavailable.');
+      await this.consumeInvitation(tx,ticket.hash);
+      await tx.user.update({where:{id:ticket.userId},data:{active:true,passwordHash:h}});
+      await orgEvent(tx,orgId,ticket.userId,'Invitation accepted',ticket.userId);
     });return {ok:true};
   }
   @Post('auth/invitations/join')@UseGuards(SessionGuard)async join(@Body()raw:unknown,@Req()r:ActorRequest){
     const v=parse(z.strictObject({token:z.string().length(64)}),raw);
     await this.db.$transaction(async tx=>{const ticket=await tx.ticket.findUnique({where:{hash:digest(v.token)}});
-      if(!ticket||ticket.kind!=='join'||ticket.expiresAt<=new Date())throw new ForbiddenException('Invitation unavailable.');
+      if(!ticket?.orgId||ticket.kind!=='join')throw new ForbiddenException('Invitation unavailable.');
       if(ticket.userId!==r.actor.id)throw new ForbiddenException('This invitation was issued to a different account.');
-      const orgId=(ticket.data as any)?.orgId as string;
-      await tx.ticket.delete({where:{hash:ticket.hash}});
+      const orgId=ticket.orgId;
+      await tx.$queryRaw`SELECT id FROM "Organization" WHERE id=${orgId}::uuid FOR UPDATE`;
+      if(!await tx.organization.count({where:{id:orgId,active:true,demoExpiresAt:null}}))throw new ForbiddenException('Invitation unavailable.');
+      await this.consumeInvitation(tx,ticket.hash);
       await tx.membership.create({data:{orgId,userId:r.actor.id}});await orgEvent(tx,orgId,r.actor.id,'Invitation accepted',r.actor.id);
     });return {ok:true};
+  }
+  private async consumeInvitation(tx:Tx,hash:string){
+    const now=new Date();
+    const changed=await tx.ticket.updateMany({where:{hash,acceptedAt:null,revokedAt:null,expiresAt:{gt:now}},data:{acceptedAt:now}});
+    if(!changed.count)throw new ForbiddenException('Invitation unavailable.');
   }
   @Get('platform/health')@UseGuards(SessionGuard)async platform(@Req()r:ActorRequest){
     if(!r.actor.platformAdmin)throw new ForbiddenException();await this.db.$queryRaw`SELECT 1`;return {api:'Available',database:'Available'};

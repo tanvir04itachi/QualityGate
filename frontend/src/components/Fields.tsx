@@ -182,7 +182,7 @@ function RecordSelect({ project, spec, field, kind, initial, item, required, lab
     <Field label={label} hint={list.data && !rows.length ? `No eligible ${human(spec.kind).toLowerCase()} exist yet.` : spec.hint} optional={!required}>
       {ids => (
         <select {...ids} key={list.data ? 'ready' : 'loading'} name={field} required={required} defaultValue={value ?? ''} disabled={!list.data}>
-          {!(action === 'revise' && value) && <option value="">{!list.data ? 'Loading…' : required ? `Choose ${label.toLowerCase()}` : 'Not set'}</option>}
+          {(!required || action !== 'revise' || !value) && <option value="">{!list.data ? 'Loading…' : required ? `Choose ${label.toLowerCase()}` : 'Not set'}</option>}
           {kept && <option value={value}>Keep the current record</option>}
           {rows.map(r => <option key={r.id} value={r.id}>{r.key} · {r.title} ({r.state})</option>)}
         </select>
@@ -219,7 +219,7 @@ function People({ project, spec, field, initial, label, required, action }: Fiel
     <Field label={label} hint={spec.hint} optional={!required}>
       {a => (
         <select {...a} key={directory.data ? 'ready' : 'loading'} name={field} required={required} defaultValue={value ?? ''} disabled={!directory.data}>
-          {!(action === 'revise' && value) && <option value="">{required ? `Choose ${label.toLowerCase()}` : 'Not set'}</option>}
+          {(!required || action !== 'revise' || !value) && <option value="">{required ? `Choose ${label.toLowerCase()}` : 'Not set'}</option>}
           {value && directory.data && !rows.some(m => m.id === value) && <option value={value}>Keep the current member</option>}
           {rows.map(m => <option key={m.id} value={m.id}>{m.name} · {m.roles.join(', ')}</option>)}
         </select>
@@ -301,7 +301,7 @@ function Control(p: FieldProps) {
       const start = value !== undefined ? String(value) : required || s.first ? s.first ?? '' : '';
       return shell(s.hint, a => (
         <select {...a} name={field} required={required} defaultValue={start}>
-          {(!s.first || !start) && !(action === 'revise' && start) && <option value="">{required ? `Choose ${label.toLowerCase()}` : 'Not set'}</option>}
+          {(!required || !start || (!s.first && action !== 'revise')) && <option value="">{required ? `Choose ${label.toLowerCase()}` : 'Not set'}</option>}
           {s.options.map(o => <option key={o}>{o}</option>)}
         </select>
       ));

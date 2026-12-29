@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { Activity, Bell, Boxes, ChevronRight, ClipboardList, GitPullRequest, LayoutDashboard, LogOut, Menu, PanelLeft, ShieldCheck } from 'lucide-react';
 import { Toaster } from 'sonner';
@@ -29,6 +29,7 @@ import { setZone } from '../services/time';
 
 const icons = [LayoutDashboard, ClipboardList, Boxes, GitPullRequest, Activity];
 const uuid = /^[0-9a-f-]{36}$/i;
+const logoutEvent = 'qualitygate:logout';
 /** FR-03-06: archived projects never open by default; the selector lists them apart. */
 const current = (org: any): any[] => (org?.projects || []).filter((p: any) => p.state !== 'Archived');
 
@@ -40,10 +41,13 @@ function Workspace() {
   const [error, fail] = useState('');
   const [mobile, menu] = useState(false);
   const [notice, setNotice] = useState('');
+  const loadVersion = useRef(0);
 
   const load = useCallback(async () => {
+    const version = ++loadVersion.current;
     try {
       const user = await api('me?archived=true');
+      if (version !== loadVersion.current) return;
       const url = new URLSearchParams(window.location.search);
       const org = user.organizations.find((o: any) => o.id === url.get('org')) || user.organizations[0];
       const p = org?.projects.find((x: any) => x.id === url.get('project')) || current(org)[0] || org?.projects[0];
@@ -57,6 +61,7 @@ function Workspace() {
       setPlace(Object.hasOwn(labels, wanted) ? { view: wanted, item: uuid.test(item) ? item : undefined } : { view: first });
       fail('');
     } catch (e) {
+      if (version !== loadVersion.current) return;
       if (e instanceof ApiError && [401, 403].includes(e.status)) {
         queryClient.clear();
         setMe(null);
@@ -77,17 +82,51 @@ function Workspace() {
     window.addEventListener('pageshow', restore);
     window.addEventListener('popstate', load);
     const expired = () => {
+      loadVersion.current++;
       queryClient.clear();
       setNotice('Your session ended. Sign in again to continue.');
-      setMe((was: any) => (was ? null : was));
+      setMe(null);
+    };
+    const signedOut = (e: StorageEvent) => {
+      if (e.key !== logoutEvent || !e.newValue) return;
+      loadVersion.current++;
+      queryClient.clear();
+      setMe(null);
+      fail('');
     };
     window.addEventListener(EXPIRED, expired);
+    window.addEventListener('storage', signedOut);
     return () => {
       window.removeEventListener('pageshow', restore);
       window.removeEventListener('popstate', load);
       window.removeEventListener(EXPIRED, expired);
+      window.removeEventListener('storage', signedOut);
     };
   }, [load]);
+  const signedIn = !!me;
+  useEffect(() => {
+    if (!signedIn) return;
+    const check = () => {
+      if (document.cookie.split('; ').some(cookie => cookie.startsWith('qg_csrf='))) return;
+      loadVersion.current++;
+      queryClient.clear();
+      setMe(null);
+      fail('');
+    };
+    const activated = () => {
+      if (document.visibilityState === 'visible') check();
+    };
+    // Some browsers defer storage events in background tabs. The shared cookie
+    // also changes when another tab logs out, with no extra requests needed.
+    const timer = window.setInterval(check, 1000);
+    document.addEventListener('visibilitychange', activated);
+    window.addEventListener('focus', activated);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', activated);
+      window.removeEventListener('focus', activated);
+    };
+  }, [signedIn]);
   const unread = useApi<{ unread: number }>(me && projectId ? `projects/${projectId}/notifications/count` : null);
 
   if (!me && error)
@@ -137,10 +176,16 @@ function Workspace() {
   }
   const signout = () => attempt(async () => {
     await api('auth/logout', {});
+    loadVersion.current++;
     queryClient.clear();
     window.history.replaceState(null, '', '/');
     setMe(null);
     fail('');
+    try {
+      window.localStorage.setItem(logoutEvent, crypto.randomUUID());
+    } catch {
+      // The API has already revoked the session if browser storage is unavailable.
+    }
   });
 
   const screen = () => {
@@ -149,7 +194,7 @@ function Workspace() {
     if (active === 'organization') return <Administration key={orgId} org={orgId} name={org.name} actor={me.id} updated={load} />;
     if (!p || !can(active)) return <p>No project roles assigned. Your organization administrator can grant project access.</p>;
     const key = [me.id, p.id, active, item].join();
-    if (active === 'overview') return <Overview key={key} project={p.id} can={can} go={go} />;
+    if (active === 'overview') return <Overview key={key} project={p.id} can={can} go={go} item={item} />;
     if (active === 'slots') return <Runner key={key} project={p.id} roles={roles} actor={me.id} go={go} item={item} />;
     const release = { project: p.id, roles, actor: me.id, go, item };
     if (active === 'releases') return <Releases key={key} {...release} />;

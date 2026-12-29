@@ -39,7 +39,7 @@ function Flaky({ project }: { project: string }) {
                 <tr key={[r.caseId, r.caseRevision, r.environmentId, r.dataset].join()}>
                   <td><small>{r.case?.key} v{r.caseRevision}{r.dataset !== 'default' && ` · ${r.dataset}`}</small>{r.case?.title ?? 'Unavailable case'}</td>
                   <td><Reference project={project} kind="environments" id={r.environmentId} /></td>
-                  <td>{r.outcomes.map((o: string, i: number) => <Badge key={i} text={o} />)}</td>
+                  <td><small>{r.samples} accepted {r.samples === 1 ? 'result' : 'results'}</small>{r.outcomes.map((o: string, i: number) => <Badge key={i} text={o} />)}</td>
                   <td><span className={'badge ' + (r.flaky ? 'warn' : r.insufficient ? 'neutral' : 'good')}>{r.flaky ? 'Flaky' : r.insufficient ? 'Not enough results' : 'Stable'}</span></td>
                 </tr>
               ))}

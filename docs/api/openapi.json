@@ -492,6 +492,37 @@
         ]
       }
     },
+    "/api/v1/organizations/{orgId}/projects/{projectId}/grants": {
+      "get": {
+        "operationId": "AdminController_projectGrants",
+        "parameters": [
+          {
+            "name": "orgId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
     "/api/v1/organizations/{orgId}/templates": {
       "get": {
         "operationId": "AdminController_templates",
@@ -560,11 +591,63 @@
       }
     },
     "/api/v1/organizations/{orgId}/invitations": {
+      "get": {
+        "operationId": "AdminController_invitations",
+        "parameters": [
+          {
+            "name": "orgId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Admin"
+        ]
+      },
       "post": {
         "operationId": "AdminController_invite",
         "parameters": [
           {
             "name": "orgId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/api/v1/organizations/{orgId}/invitations/{id}/revoke": {
+      "post": {
+        "operationId": "AdminController_revokeInvitation",
+        "parameters": [
+          {
+            "name": "orgId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
             "required": true,
             "in": "path",
             "schema": {
@@ -2252,6 +2335,27 @@
       }
     },
     "/api/v1/projects/{id}/public-snapshots": {
+      "get": {
+        "operationId": "PublicController_snapshots",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Public"
+        ]
+      },
       "post": {
         "operationId": "PublicController_publish",
         "parameters": [
