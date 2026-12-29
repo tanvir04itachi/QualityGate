@@ -802,3 +802,35 @@ M  testing/automation/tests/modules/auth-004.spec.ts
 M  testing/automation/tests/roles/access.spec.ts
 A  testing/reports/developer/documented-workflows.md
 
+2026-12-29T05:55:56+00:00  Git commit fc93f62a908188f26d03a9171c580a57f42214c4
+Complete documented QualityGate workflows
+A	backend/prisma/migrations/202612290001_invitation_lifecycle/migration.sql
+M	backend/prisma/schema.prisma
+M	backend/src/modules/admin.controller.ts
+M	backend/src/modules/project.controller.ts
+M	backend/src/modules/public.controller.ts
+M	backend/src/modules/workflow.service.ts
+M	backend/test/db/api.db.spec.ts
+M	backend/test/db/controls.db.spec.ts
+M	backend/test/db/p0-identity.db.spec.ts
+M	docs/api/contract.md
+M	docs/api/openapi.json
+M	docs/database/model.md
+M	docs/implementation-progress/requirements.csv
+M	docs/quality/automation-implementation-register.csv
+M	docs/quality/known-limitations.md
+M	docs/quality/manual-qa-readiness-register.csv
+M	docs/quality/qa-handoff.md
+M	frontend/src/app/page.tsx
+M	frontend/src/components/Fields.tsx
+M	frontend/src/features/ActionForm.tsx
+M	frontend/src/features/Administration.tsx
+M	frontend/src/features/Automation.tsx
+M	frontend/src/features/Defects.tsx
+M	frontend/src/features/Overview.tsx
+M	frontend/src/features/Reports.tsx
+M	testing/automation/tests/modules/auth-002.spec.ts
+M	testing/automation/tests/modules/auth-004.spec.ts
+M	testing/automation/tests/roles/access.spec.ts
+A	testing/reports/developer/documented-workflows.md
+
