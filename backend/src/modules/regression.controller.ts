@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { Db, Tx } from '../common/db';
 import { ActorRequest, SessionGuard } from '../common/guard';
 import { parse, title, uuid } from '../common/validation';
+import { bounded } from '../common/bounded';
 import { config } from '../config/env';
 import { readers } from './project.controller';
 import { fields, Fields } from './readiness';
@@ -24,12 +25,12 @@ type Suggestion = { caseId: string; key: string; title: string; revision: number
 export async function suggest(tx: Tx | Db, projectId: string, since?: Date) {
   const maxDepth = config().REGRESSION_MAX_DEPTH;
   const [requirements, cases, links, defects, modules, slots, decisions] = await Promise.all([
-    tx.item.findMany({ where: { projectId, kind: 'requirements', state: { not: 'Archived' } } }),
-    tx.item.findMany({ where: { projectId, kind: 'cases', state: { notIn: ['Archived', 'Rejected'] } }, orderBy: { key: 'asc' } }),
-    tx.link.findMany({ where: { projectId, removedAt: null } }),
-    tx.item.findMany({ where: { projectId, kind: 'defects', state: { in: ['Fixed', 'Ready for Retest', 'Verified'] } } }),
+    bounded('requirements', take => tx.item.findMany({ take, where: { projectId, kind: 'requirements', state: { not: 'Archived' } } })),
+    bounded('test cases', take => tx.item.findMany({ take, where: { projectId, kind: 'cases', state: { notIn: ['Archived', 'Rejected'] } }, orderBy: { key: 'asc' } })),
+    bounded('links', take => tx.link.findMany({ take, where: { projectId, removedAt: null } })),
+    bounded('defects', take => tx.item.findMany({ take, where: { projectId, kind: 'defects', state: { in: ['Fixed', 'Ready for Retest', 'Verified'] } } })),
     tx.item.findMany({ where: { projectId, kind: 'modules' } }),
-    tx.item.findMany({ where: { projectId, kind: 'slots', state: 'Failed' }, select: { data: true } }),
+    bounded('failed slots', take => tx.item.findMany({ take, where: { projectId, kind: 'slots', state: 'Failed' }, select: { data: true } })),
     tx.item.findMany({ where: { projectId, kind: 'regressions' }, orderBy: { createdAt: 'desc' } }),
   ]);
   const reqById = new Map(requirements.map(r => [r.id, r]));

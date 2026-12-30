@@ -72,7 +72,9 @@ export class ProjectController {
     if (q.state) conditions.push(Prisma.sql`state = ${q.state}`);
     if (q.archived === 'false') conditions.push(Prisma.sql`state <> 'Archived'`);
     if (q.mine === 'true') conditions.push(Prisma.sql`data->>'assigneeId' = ${c.actor}`);
-    for (const f of filterable) if (q[f]) conditions.push(Prisma.sql`data->>${f} = ${q[f]}`);
+    // FR-08-02: a defect belongs to every attempt it is linked to, not only to the one it was reported from.
+    const linked = kind === 'defects' && q.slotId ? Prisma.sql` OR data->'attempts' @> ${JSON.stringify([{ slotId: q.slotId }])}::jsonb` : Prisma.empty;
+    for (const f of filterable) if (q[f]) conditions.push(Prisma.sql`(data->>${f} = ${q[f]}${f === 'slotId' ? linked : Prisma.empty})`);
     const where = Prisma.join(conditions, ' AND ');
     const direction = q.order === 'asc' ? Prisma.sql`ASC` : Prisma.sql`DESC`;
     const [{ count }] = await this.db.$queryRaw<{ count: bigint }[]>`SELECT count(*)::bigint AS count FROM "Item" WHERE ${where}`;

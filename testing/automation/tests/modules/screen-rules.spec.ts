@@ -32,6 +32,7 @@ for (const role of Object.keys(permitted)) {
       await expect(defects.dialog.getByRole('region', { name: 'Discussion' })).toBeVisible();
       const shown = (await defects.dialog.getByRole('button').allInnerTexts()).map(t => t.trim()).filter(t => moves.includes(t));
       expect([state, shown.sort()]).toEqual([state, [...(permitted[role][state] ?? [])].sort()]);
+      await expect(defects.dialog.getByText('Revision 1', { exact: true })).toBeVisible();
       await defects.close();
     }
   });
@@ -153,6 +154,17 @@ for (const [view, title] of [['Requirements', 'Req'], ['Test cases', 'Case'], ['
       await expect(row.locator('img, script, b, a')).toHaveCount(0);
       expect(await other.evaluate(() => (window as unknown as { __ran?: number }).__ran)).toBeUndefined();
       await expect(row.getByRole('button', { name: /^Correct comment/ })).toHaveCount(0);
+      // The address of the record tells another organization nothing.
+      const stranger = await browser.newPage({ baseURL });
+      try {
+        await actor(stranger, fixture(info, 'transitions'), 'QL');
+        await stranger.goto(page.url());
+        await expect(stranger.getByRole('heading', { level: 1 })).toBeVisible();
+        await expect(stranger.locator('body')).not.toContainText('__ran');
+        await expect(stranger.locator('body')).not.toContainText(title === 'Receipt shows markup' ? title : 'PM fixture' + attack);
+      } finally {
+        await stranger.context().close();
+      }
     } finally {
       await other.context().close();
     }

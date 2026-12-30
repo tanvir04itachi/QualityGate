@@ -179,7 +179,7 @@ function Exports({ project, roles }: Screen) {
           {set === 'audit' && <div className="pair"><Field label="From" optional>{a => <input {...a} type="date" value={from} max={to || undefined} onChange={e => setFrom(e.target.value)} />}</Field><Field label="To" optional>{a => <input {...a} type="date" value={to} min={from || undefined} onChange={e => setTo(e.target.value)} />}</Field></div>}
         </div>
         <div className="actionRow"><a className="button" href={href('csv')}>Download CSV</a><a className="button" href={href('xlsx')}>Download Excel</a></div>
-        <p className="muted">Every download is recorded in the audit history with its checksum.</p>
+        <p className="muted">Every download is recorded in the audit history with its checksum. A list above the row limit is cut there, and its file name then ends in “first-…-rows”.</p>
       </section>
       <section className="panel card">
         <h2>Check an exported file</h2>

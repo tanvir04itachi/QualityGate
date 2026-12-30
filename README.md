@@ -53,6 +53,8 @@ For backend work, `npm --prefix backend run dev` recompiles and restarts the API
 
 The API journey creates a disposable fictional workspace and exercises both blocked and authorized releases. The browser smoke signs in using all ten local fixture accounts. Set the channel to a locally installed Microsoft Edge, or install the matching Playwright Chromium and omit the environment variable. Independent manual and Playwright execution belongs to the owner.
 
+Before a release, commit and run `node scripts/release-check.mjs`. The [hosting guide](docs/user-guides/hosting.md) lists the settings for a free host and the release order.
+
 ## Project map
 
 | Location | Use |

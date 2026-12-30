@@ -13,6 +13,7 @@ import { parseAny, parseReport } from './imports';
 import { notify, notifyInvalidation, notifyMentions, sendPendingEmail } from './notifications';
 import { readGroup } from './policy';
 import { fields, Fields } from './readiness';
+import { clock } from '../common/clock';
 
 export type Context = { tx: Tx; projectId: string; actor: string; roles: string[]; demo: boolean };
 
@@ -153,7 +154,7 @@ async function approver(c: Context, role: 'QL' | 'RM') {
     where: { projectId: c.projectId, kind: 'delegations', state: 'Active', AND: [{ data: { path: ['delegateId'], equals: c.actor } }, { data: { path: ['role'], equals: role } }] },
   });
   for (const dl of delegations) {
-    if (new Date(fields(dl).expiresAt) <= new Date()) continue;
+    if (new Date(fields(dl).expiresAt) <= clock.date()) continue;
     const delegator = await c.tx.grant.findFirst({
       where: { projectId: c.projectId, userId: dl.authorId, role, user: { active: true, memberships: { some: { active: true, org: { projects: { some: { id: c.projectId } } } } } } },
     });
@@ -366,7 +367,7 @@ export class WorkflowService {
       check(data.delegateId !== c.actor, 'Delegate to another project member.');
       await member(c, data.delegateId, ['PM', 'DEV', 'QA', 'AE', 'QL', 'RM']);
       const expires = new Date(data.expiresAt).getTime();
-      check(expires > Date.now() && expires <= Date.now() + 30 * 86400000, 'Delegation must expire within 30 days.');
+      check(expires > clock.now() && expires <= clock.now() + 30 * 86400000, 'Delegation must expire within 30 days.');
       const conflict = await c.tx.item.count({
         where: { projectId: c.projectId, kind, state: 'Active', authorId: c.actor, AND: [{ data: { path: ['delegateId'], equals: data.delegateId } }, { data: { path: ['role'], equals: data.role } }] },
       });
@@ -557,7 +558,7 @@ export class WorkflowService {
           check(kind === 'cases', 'Only case links can be removed.');
           allow(['Approved', 'Needs Review'], ['QA', 'AE', 'QL'], i.state);
           const req = await find(c, v.requirementId, 'requirements');
-          const removed = await c.tx.link.updateMany({ where: { projectId: c.projectId, sourceId: i.id, targetId: req.id, removedAt: null }, data: { removedAt: new Date(), removedBy: c.actor } });
+          const removed = await c.tx.link.updateMany({ where: { projectId: c.projectId, sourceId: i.id, targetId: req.id, removedAt: null }, data: { removedAt: clock.date(), removedBy: c.actor } });
           check(removed.count, 'This case is not linked to that requirement.');
           await event(c, 'Requirement unlinked · ' + req.key, i, reason());
           await invalidate(c, i, req.id);
@@ -653,7 +654,7 @@ export class WorkflowService {
           allow(['Registered', 'Available'], ['DEV'], 'Available');
           const env = await find(c, v.environmentId, 'environments');
           check(env.state === 'Active', 'Environment is inactive.');
-          const next = withDeployment(i, { environmentId: env.id, status: 'Available', at: new Date().toISOString(), actor: c.actor, notes: v.notes });
+          const next = withDeployment(i, { environmentId: env.id, status: 'Available', at: clock.date().toISOString(), actor: c.actor, notes: v.notes });
           Object.assign(d, { deployments: next.deployments, environmentId: next.environmentId });
           state = next.state;
           break;
@@ -669,7 +670,7 @@ export class WorkflowService {
             next = withDeployment({ ...i, state: next.state, data: { ...d, deployments: next.deployments } } as Item, {
               environmentId: envId,
               status: v.action === 'remove' ? 'Removed' : 'Unavailable',
-              at: new Date().toISOString(),
+              at: clock.date().toISOString(),
               actor: c.actor,
               notes: why,
             });
@@ -744,7 +745,7 @@ export class WorkflowService {
         check(v.outcome, 'Select an outcome.');
         const build = await find(c, d.buildId, 'builds');
         check(deployedTo(build, d.environmentId), 'Candidate is unavailable.');
-        d.correction = { actor: c.actor, reason: reason(), from: i.state, at: new Date().toISOString() };
+        d.correction = { actor: c.actor, reason: reason(), from: i.state, at: clock.date().toISOString() };
         d.observation = v.notes;
         d.attempt = (d.attempt || 0) + 1;
         d.skipApproved = false;
@@ -855,6 +856,8 @@ export class WorkflowService {
             slot.state === (v.action === 'verify' ? 'Passed' : 'Failed') && (anyBuild || fields(slot).buildId === d.fixedBuildId) && (!old || fields(slot).caseId === fields(old).caseId),
             anyBuild ? 'Choose a failed attempt of the same case.' : 'Choose matching retest evidence on the fixed build.',
           );
+          // BR-13: a pass counts only in the environment where the defect was reported. Production itself cannot be retested before a release.
+          if (v.action === 'verify' && d.environmentId && !d.postRelease) check(fields(slot).environmentId === d.environmentId, 'Retest in the environment where the defect was reported.');
           if (anyBuild && d.retestAt) {
             const at = await c.tx.version.findFirst({ where: { itemId: slot.id, revision: slot.revision } });
             check(at && at.createdAt.getTime() > Date.parse(d.retestAt), 'Reopening needs failure evidence recorded after the verification.');
@@ -864,7 +867,7 @@ export class WorkflowService {
           d.retestSlotId = slot.id;
           d.retestRevision = slot.revision;
           d.retestNote = reason();
-          d.retestAt = new Date().toISOString();
+          d.retestAt = clock.date().toISOString();
           if (v.action === 'reopen') d.reopenCount = (d.reopenCount || 0) + 1;
           break;
         }
@@ -1021,7 +1024,7 @@ export class WorkflowService {
     const decisionOf = (who: { delegatedFrom: string | null }) => ({
       actor: c.actor,
       delegatedFrom: who.delegatedFrom,
-      time: new Date().toISOString(),
+      time: clock.date().toISOString(),
       evaluationId: d.evaluation?.id ?? null,
       fingerprint: d.evaluation?.fingerprint ?? null,
       readiness: d.readiness,
@@ -1148,7 +1151,7 @@ export class WorkflowService {
       case 'acknowledge':
         requireRole(c.roles, ['QL', 'RM']);
         check(d.evaluation && d.evaluation.readinessRevision === d.readiness, 'Evaluate this baseline first.');
-        d.acknowledgements = [...(d.acknowledgements || []), { reason: reason(), actor: c.actor, baseline: d.baseline, readiness: d.readiness, evaluationId: d.evaluation.id, time: new Date().toISOString() }];
+        d.acknowledgements = [...(d.acknowledgements || []), { reason: reason(), actor: c.actor, baseline: d.baseline, readiness: d.readiness, evaluationId: d.evaluation.id, time: clock.date().toISOString() }];
         break;
       case 'cancel': {
         allow(['Draft', 'In Development', 'Ready for QA', 'Testing', 'QA Review', 'Release Review', 'Authorized'], ['PM', 'RM'], 'Cancelled');

@@ -78,7 +78,7 @@ const specs: Record<string, Spec> = {
   'defects.steps': { as: 'area', rows: 4 },
   datasets: { as: 'lines', hint: 'One per line. Each dataset is executed separately.' },
   options: { as: 'lines', hint: 'One per line. Used only by the choice type.' },
-  results: { as: 'results', hint: 'JUnit XML, a Playwright JSON report, or a JSON list of { "name", "outcome" }.' },
+  results: { as: 'results', hint: 'JUnit XML, a Playwright JSON report, or a JSON list of { "name", "outcome", "observation" }.' },
   custom: { as: 'custom' },
   targetId: { as: 'target' },
   requirements: { as: 'records', kind: 'requirements', states: ['Draft', 'In Review', 'Approved'] },
@@ -171,7 +171,8 @@ function RecordSelect({ project, spec, field, kind, initial, item, required, lab
       return (d?.deployments || [{ environmentId: d?.environmentId, status: 'Available' }]).some((x: any) => x.environmentId === r.id && (x.status === 'Available' || (action === 'remove' && x.status !== 'Removed')));
     if (kind === 'defects' && ['verify', 'reopen'].includes(action || '')) {
       const onFix = action === 'verify' || item?.state === 'Ready for Retest';
-      return r.state === (action === 'verify' ? 'Passed' : 'Failed') && (!onFix || r.data.buildId === d?.fixedBuildId) && (!d?.caseId || r.data.caseId === d.caseId);
+      return r.state === (action === 'verify' ? 'Passed' : 'Failed') && (!onFix || r.data.buildId === d?.fixedBuildId) && (!d?.caseId || r.data.caseId === d.caseId)
+        && (action !== 'verify' || !d?.environmentId || d.postRelease || r.data.environmentId === d.environmentId);
     }
     return !spec.states || spec.states.includes(r.state);
   };

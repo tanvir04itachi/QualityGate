@@ -12,6 +12,7 @@ import { note, parse, title } from '../common/validation';
 import { config } from '../config/env';
 import { readers } from './project.controller';
 import { requireRole, scope } from './workflow.service';
+import { clock } from '../common/clock';
 
 /** Kinds that accept evidence files (FR-04-08 requirements, FR-07-07 executions, defects). */
 const targets = ['requirements', 'cases', 'slots', 'defects', 'releases'];
@@ -116,7 +117,7 @@ export class AttachmentsController {
     if (row.uploaderId !== c.actor) requireRole(c.roles, ['PM', 'QL']);
     await this.writable(p);
     return this.db.$transaction(async tx => {
-      await tx.attachment.update({ where: { id }, data: { removedAt: new Date() } });
+      await tx.attachment.update({ where: { id }, data: { removedAt: clock.date() } });
       await tx.event.create({ data: { projectId: p, actorId: c.actor, action: 'detach', target: row.item.key, targetId: row.itemId, reason, detail: { attachmentId: id, name: row.name, sha256: row.sha256 } } });
       return { id, removed: true };
     });

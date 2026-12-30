@@ -29,6 +29,15 @@ test('AUT-QG-03-005-V01 · overview agrees with project scope and shows empty st
   await expect(page.getByRole('button', { name: 'Open release', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Create record', exact: true })).toHaveCount(0);
   await expect(page.getByText('December checkout release', { exact: true })).toHaveCount(0);
+  // Readers without the audit history see the project team instead of the activity, each project its own.
+  const team = page.getByRole('heading', { name: 'Project team', exact: true }).locator('..').getByRole('listitem');
+  await expect(team.first()).toBeVisible();
+  await expect(team.filter({ hasText: 'Theo Chen' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await login(page, 'QA');
+  await navigate(page, 'Overview');
+  await expect(team.filter({ hasText: 'Maya Rahman' })).toContainText('QA');
+  await expect(team.filter({ hasText: 'Theo Chen' })).toContainText('DEV');
 });
 
 test('AUT-QG-11-001-V01 · draft release persists version and ownership before scope is frozen @smoke @p0', async ({ page }) => {
@@ -83,6 +92,17 @@ test('AUT-QG-02-005-V01 · switching into a stakeholder project clears prior sco
   await navigate(page, 'Test cases');
   await expect(page.getByRole('textbox', { name: 'Search records' })).toHaveValue('');
   await expect(repo.dialog).toBeHidden();
+  // An address that joins the open case with the other project opens neither.
+  await repo.open('Checkout preserves the order');
+  const mixed = new URL(page.url());
+  await repo.close();
+  await select.selectOption({ label: 'Stakeholder fixture' });
+  await expect(page.getByRole('heading', { name: 'Quality summary', exact: true })).toBeVisible();
+  mixed.searchParams.set('project', new URL(page.url()).searchParams.get('project')!);
+  await page.goto(mixed.href);
+  await expect(page.getByRole('heading', { name: 'Quality summary', exact: true })).toBeVisible();
+  await expect(repo.dialog).toBeHidden();
+  await expect(page.locator('body')).not.toContainText('Checkout preserves the order');
 });
 
 test('AUT-QG-01-012-V01 · fictional demo preserves the failing and historical releases @smoke @p0', async ({ page }) => {
@@ -129,6 +149,8 @@ test('AUT-QG-07-001-V01 · supported cycle types retain their draft context @smo
     for (const context of ['Checkout acceptance', 'QA staging', '2026.12 · RC1']) {
       await expect(cycles.dialog.getByText(context, { exact: false }).first()).toBeVisible();
     }
+    await expect(cycles.dialog.locator('dl > div').filter({ hasText: /^Plan revision/i })).toContainText(/\d+$/);
+    await expect(cycles.dialog.getByText('Active', { exact: true })).toHaveCount(0);
     await cycles.close();
   }
 });
@@ -206,6 +228,7 @@ test('AUT-QG-05-001-V01 · complete test plan draft retains its scope and fields
   for (const text of ['Draft', 'Verify checkout and receipt', 'Card checkout only', 'Offline refunds', 'Smoke and regression', 'The RC is deployed', 'Mandatory scenarios have passed', 'QA staging', 'Ari Khan', 'Checkout module fixture']) {
     await expect(plans.dialog.getByText(text, { exact: false }).first()).toBeVisible();
   }
+  await expect(plans.dialog.getByRole('listitem').filter({ hasText: 'Checkout preserves' })).toContainText(/^REQ-01 · /);
   await expect(plans.dialog).toContainText(/(?:2026-12-28|28 Dec 2026)/);
   await expect(plans.dialog).toContainText(/(?:2026-12-30|30 Dec 2026)/);
 });
@@ -233,4 +256,10 @@ test('AUT-QG-08-001-V01 · standalone defect retains reproduction evidence @smok
   const history = defects.dialog.locator('details').filter({ hasText: /v1.+(create|reported)/i }).first();
   await history.locator('summary').click();
   await expect(history).toContainText('Maya Rahman');
+  await defects.dialog.getByLabel('Attach a file').setInputFiles({ name: 'receipt.txt', mimeType: 'text/plain', buffer: Buffer.from('The receipt panel stayed empty.') });
+  await expect(defects.dialog.getByRole('link', { name: 'receipt.txt' })).toBeVisible();
+  await defects.close();
+  await defects.open(title);
+  const file = defects.dialog.getByRole('link', { name: 'receipt.txt' });
+  expect(await (await page.request.get((await file.getAttribute('href'))!)).text()).toBe('The receipt panel stayed empty.');
 });

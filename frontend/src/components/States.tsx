@@ -29,9 +29,13 @@ export function Empty({ title, children }: { title: string; children?: ReactNode
 }
 
 type Ratio = { value: number | null; numerator: number; denominator: number };
-/** An empty denominator is N/A, never 0% or 100%. Rounds down, so 94.9975% never reads as 95% (FR-12-08). */
-export const percent = (value: number | null | undefined) =>
-  value === null || value === undefined ? 'N/A' : Math.floor(value * 100 + 1e-9) / 100 + '%';
+/** An empty denominator is N/A, never 0% or 100%. Two decimals (§6.4: 94/98 reads 95.92%), but a value below a
+ *  whole number never rounds up to it: 94.9975% reads 94.99%, not 95% (FR-12-08). Reports follow the same rule. */
+export const percent = (value: number | null | undefined) => {
+  if (value === null || value === undefined) return 'N/A';
+  const near = Math.round(value * 100) / 100;
+  return (Number.isInteger(near) && value < near - 1e-9 ? near - 0.01 : near).toFixed(2).replace(/\.?0+$/, '') + '%';
+};
 
 export function Metric({ label, value, ratio, note, tone }: { label: string; value?: string | number; ratio?: Ratio; note?: string; tone?: 'bad' }) {
   return (

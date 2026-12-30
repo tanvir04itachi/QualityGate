@@ -1,22 +1,22 @@
 # QualityGate project checkpoint
 
-Updated 2026-12-30. Application baseline `9c09639`. The current Playwright changes and developer evidence are recorded in this working tree.
+Updated 2026-12-30. Application baseline `54ca07f`. The current Playwright changes and developer evidence are recorded in this working tree.
 
 ## Requirements implemented and verified
 
-The [requirements tracker](docs/implementation-progress/requirements.csv) records **214 of 259 entries passed in developer verification (82.6%)**, with 28 partial and 17 pending. The 259 entries include functional and nonfunctional requirements, business rules, demos, acceptance cases, and end-to-end journeys.
+The [requirements tracker](docs/implementation-progress/requirements.csv) records **251 of 259 entries passed in developer verification (96.9%)**, with 6 partial and 2 pending. The 259 entries include functional and nonfunctional requirements, business rules, demos, acceptance cases, and end-to-end journeys.
 
 All 143 functional requirements are marked implemented for the backend and database. The frontend is marked implemented for all 135 applicable functional requirements. Eight functional requirements have no frontend component. The [SRS](docs/requirements/QualityGate_SRS.md), [UI/UX handoff](docs/requirements/QualityGate_UI_UX_Design.md), and [reference manifest](docs/quality/reference-manifest.md) define the source requirements.
 
 | Requirements | Tracked | Passed | Partial | Pending |
 | --- | ---: | ---: | ---: | ---: |
-| Functional (`FR`) | 143 | 137 | 6 | 0 |
-| Business rules (`BR`) | 25 | 23 | 2 | 0 |
-| Nonfunctional (`NFR`) | 22 | 3 | 7 | 12 |
-| Demo (`DEMO`) | 9 | 0 | 4 | 5 |
-| Acceptance (`AT`) | 45 | 42 | 3 | 0 |
-| End-to-end (`E2E`) | 15 | 9 | 6 | 0 |
-| **Total** | **259** | **214** | **28** | **17** |
+| Functional (`FR`) | 143 | 143 | 0 | 0 |
+| Business rules (`BR`) | 25 | 24 | 1 | 0 |
+| Nonfunctional (`NFR`) | 22 | 17 | 4 | 1 |
+| Demo (`DEMO`) | 9 | 7 | 1 | 1 |
+| Acceptance (`AT`) | 45 | 45 | 0 | 0 |
+| End-to-end (`E2E`) | 15 | 15 | 0 | 0 |
+| **Total** | **259** | **251** | **6** | **2** |
 
 ## Repository delivery trace
 
@@ -28,7 +28,7 @@ All 143 functional requirements are marked implemented for the backend and datab
 | Database | Prisma schema, six committed PostgreSQL migrations through `202612290001_invitation_lifecycle`, and local fixture seeding | [Database model](docs/database/model.md), [schema](backend/prisma/schema.prisma), [migrations](backend/prisma/migrations), [seed](backend/prisma/seed.ts) |
 | API and database verification | Unit and database suites, gate oracles, a release API journey, a backend API sweep, session checks, and 23 independently runnable Postman module collections | [Gate oracles](testing/reports/developer/gate-oracles.md), [release journey](testing/api/release-journey.mjs), [backend sweep](testing/api/backend-surface.mjs), [session checks](testing/security/session-boundaries.mjs), [Postman suites](testing/postman/README.md) |
 | Manual QA | 357 cases reconciled with the source workbook, 119 scenario families, 15 end-to-end journeys and a separate workbook for the owner's execution | [Source manifest](docs/quality/reference-manifest.md), [manual execution workbook](testing/manual/QualityGate_Manual_Execution.xlsx), [manual readiness register](docs/quality/manual-qa-readiness-register.csv) |
-| Browser automation | Playwright package, workbook audit, isolated actor and scenario fixtures, three-browser execution, and developer result summaries | [Automation guide](testing/automation/README.md), [fixture runner](testing/automation/run-developer.mjs), [automation register](docs/quality/automation-implementation-register.csv), [browser developer report](testing/reports/developer/browser-workbook.md) |
+| Browser automation | Playwright package, workbook audit, isolated actor and scenario fixtures, support for three browsers, and developer result summaries | [Automation guide](testing/automation/README.md), [fixture runner](testing/automation/run-developer.mjs), [automation register](docs/quality/automation-implementation-register.csv), [browser developer report](testing/reports/developer/browser-workbook.md) |
 | Local operation and recovery | Repeatable Windows setup, separate npm packages, a loopback PostgreSQL cluster, local load measurement, and a backup/restore drill | [Local setup](README.md), [database helper](scripts/local-db.ps1), [backup drill](scripts/db-backup.ps1), [performance and restore evidence](testing/reports/developer/backend-completion.md) |
 | Demo, handoff and project history | Temporary fictional workspace, requirements checkpoint, tracked limitations, QA handoff, owner release decision record and change history | [Demo guide](docs/user-guides/demo.md), [QA handoff](docs/quality/qa-handoff.md), [known limitations](docs/quality/known-limitations.md), [owner acceptance](docs/quality/decisions/owner-acceptance.md), [change log](CHANGELOG.log) |
 
@@ -76,10 +76,10 @@ The 2026-12-29 verification recorded successful backend and frontend builds, 31 
 | Area | Developer-verified IDs | Partial IDs | Pending IDs |
 | --- | --- | --- | --- |
 | Business rules | `BR-01`–`BR-22`, `BR-24`–`BR-25` | `BR-23` | — |
-| Nonfunctional | `NFR-01`, `NFR-03`–`NFR-06`, `NFR-11`–`NFR-12`, `NFR-14`, `NFR-16`, `NFR-18`–`NFR-20`, `NFR-22` | `NFR-02`, `NFR-08`–`NFR-10`, `NFR-13`, `NFR-15`, `NFR-17` | `NFR-07`, `NFR-21` |
+| Nonfunctional | `NFR-01`, `NFR-03`–`NFR-06`, `NFR-08`, `NFR-11`–`NFR-20`, `NFR-22` | `NFR-02`, `NFR-09`, `NFR-10`, `NFR-21` | `NFR-07` |
 | Demo | `DEMO-01`–`DEMO-06`, `DEMO-09` | `DEMO-08` | `DEMO-07` |
 | Acceptance | `AT-01`–`AT-45` | — | — |
-| End-to-end | `E2E-02`–`E2E-15` | `E2E-01` | — |
+| End-to-end | `E2E-01`–`E2E-15` | — | — |
 
 ## Application milestones
 
@@ -90,16 +90,17 @@ The 2026-12-29 verification recorded successful backend and frontend builds, 31 
 | `a73f780`, `51edb13`, `51f095c` | P0/P1 backend verification and fixes, automation mappings, and invalidation notification rules |
 | `6dcfe5e`, `c8f034a` | Project overview, execution runner, typed record lists and frontend workflow completion |
 | `fc93f62`, `9c09639` | Documented application workflow updates, developer evidence and changelog baseline |
-| Local working tree | Expanded Playwright workbook coverage, isolated browser fixtures, current developer results and this checkpoint |
+| Local working tree | Playwright scripts for 323 workbook variants, the defects they exposed, the release check, the hosting guide and this checkpoint |
 
 ## Playwright workbook checkpoint
 
-All 356 variants across 188 groups were audited. **36 variants have complete browser scripts (10.1%)**, 57 have partial scripts, and 263 still require scripts. All 22 planned smoke variants have a script, with 14 complete and eight partial.
+All 356 variants across 188 groups were audited. **323 variants have complete browser scripts (90.7%)**, 31 have partial scripts and two have none. All 22 planned smoke variants are complete.
 
-Full browser suite: 435 of 438 checks passed: Chromium 146 of 146, Firefox 146 of 146, WebKit 143 of 146. The three WebKit failures passed after fixes. The [automation register](docs/quality/automation-implementation-register.csv) records each variant's implementation and dependencies. The [browser workbook report](testing/reports/developer/browser-workbook.md) records run IDs and earlier failures. The [QA handoff](docs/quality/qa-handoff.md) describes independent execution. The owner's execution results are still **Not Run**.
+The full Chromium run passed 287 of 289 checks. The two failures were test errors and passed after correction. Firefox and WebKit were left out of this pass at the owner's request. Their last full run used the earlier build and 146 checks per browser. The [workbook completion report](testing/reports/developer/workbook-completion.md) lists the defects fixed and the open decisions. The [automation register](docs/quality/automation-implementation-register.csv) records each variant's implementation and dependencies. The [browser workbook report](testing/reports/developer/browser-workbook.md) records run IDs and earlier failures. The [QA handoff](docs/quality/qa-handoff.md) describes independent execution. The owner's execution results are still **Not Run**.
 
 ## Open work
 
-- Finish the eight partial smoke variants and remaining P0 workflows, then continue the workbook in priority order. Use the expected result, actor, fixture, and dependency noted for each row.
+- Run the browser suite in Firefox and WebKit. The automation register gives the reason for each of the 31 partial and two unscripted variants.
+- Decide the three open points in the [workbook completion report](testing/reports/developer/workbook-completion.md): reassigning an assigned defect, revising an active test plan, and the delegation form.
 - Review the [known limitations](docs/quality/known-limitations.md). KL-03, KL-08, KL-09 and KL-10 are fixed. KL-05 is settled: the owner decided on 2026-12-30 that stakeholders see summaries and reports only.
 - Close the remaining developer evidence items and obtain independent owner QA before a release decision. Hosted behavior and real SMTP delivery remain unverified.

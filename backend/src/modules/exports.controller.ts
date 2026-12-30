@@ -11,9 +11,11 @@ import { sha256 } from '../common/secrets';
 import { parse, uuid } from '../common/validation';
 import { Sheet, toXlsx } from '../common/xlsx';
 import { InsightsController } from './insights.controller';
+import { rateText } from './policy';
 import { readers } from './project.controller';
 import { evaluate, fields, Fields } from './readiness';
 import { requireRole, scope } from './workflow.service';
+import { clock } from '../common/clock';
 
 const datasets = ['executions', 'defects', 'traceability', 'requirements', 'cases', 'audit'] as const;
 type Dataset = (typeof datasets)[number];
@@ -37,11 +39,11 @@ export class ExportsController {
   private async send(res: Response, p: string, actor: string, dataset: string, kind: 'csv' | 'xlsx' | 'pdf', body: Buffer, rows: number, targetId?: string, truncated = false) {
     const checksum = sha256(body);
     await this.db.event.create({ data: { projectId: p, actorId: actor, action: 'export', target: dataset, targetId, detail: { format: kind, rows, truncated, sha256: checksum, bytes: body.length } } });
-    const stamp = new Date().toISOString().slice(0, 10);
+    const stamp = clock.date().toISOString().slice(0, 10);
     res.setHeader('content-type', mime[kind]);
-    res.setHeader('content-disposition', `attachment; filename="${dataset}-${stamp}.${kind}"`);
+    res.setHeader('content-disposition', `attachment; filename="${dataset}-${stamp}${truncated ? `-first-${rows}-rows` : ''}.${kind}"`);
     res.setHeader('x-content-sha256', checksum);
-    // The row limit was reached: narrow the scope or date range for a complete export.
+    // The list is longer than the row limit. The file name says so, because a person never sees the header.
     if (truncated) res.setHeader('x-export-truncated', 'true');
     res.setHeader('x-content-type-options', 'nosniff');
     res.send(body);
@@ -66,7 +68,8 @@ export class ExportsController {
     const dataset = parse(z.enum(datasets), raw) as Dataset;
     requireRole(c.roles, dataset === 'audit' ? auditRoles : readers);
     const q = parse(z.strictObject({ format, release: uuid.optional(), from: z.iso.date().optional(), to: z.iso.date().optional() }), query);
-    const limit = config().EXPORT_MAX_ROWS;
+    const max = config().EXPORT_MAX_ROWS;
+    const limit = max + 1; // One more row than allowed tells a full export from a cut one.
     let header: string[] = [];
     let rows: Cell[][] = [];
     if (dataset === 'executions') {
@@ -117,11 +120,11 @@ export class ExportsController {
       };
       const events = await this.db.event.findMany({ where, take: limit, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }], include: { actor: { select: { name: true } } } });
       // FR-18-06: the exported file itself states its range and when it was generated.
-      const generated = new Date();
+      const generated = clock.date();
       header = ['Id', 'Time', 'Actor', 'Action', 'Target', 'Reason', 'Detail', 'Range from', 'Range to', 'Generated'];
       rows = events.map(e => [e.id, e.createdAt, e.actor.name, e.action, e.target, e.reason, e.detail ? JSON.stringify(e.detail) : '', q.from ?? 'Start', q.to ?? 'Now', generated]);
     }
-    await this.send(res, p, c.actor, dataset, q.format, this.encode(q.format, dataset, header, rows), rows.length, undefined, rows.length >= limit);
+    await this.send(res, p, c.actor, dataset, q.format, this.encode(q.format, dataset, header, rows.slice(0, max)), Math.min(rows.length, max), undefined, rows.length > max);
   }
 
   /** FR-16-05: release evidence package as PDF or a multi-sheet XLSX workbook. */
@@ -137,7 +140,7 @@ export class ExportsController {
     const rtm: Cell[][] = (report?.rows || []).map((x: Fields) => [x.key, x.title, x.revision, x.status, x.design, x.executed, x.verified]);
     const decisions: Cell[][] = ((d.decisions as Fields[]) || []).map(x => [x.type, x.status, x.actor, x.delegatedFrom, x.time, x.remarks, x.evaluationId, x.invalidatedReason]);
     const m = (report?.metrics || {}) as Fields;
-    const rate = (v: unknown) => (typeof v === 'number' ? v.toFixed(2) + '%' : 'N/A');
+    const rate = (v: unknown) => (typeof v === 'number' ? rateText(v) : 'N/A');
     const distribution: Cell[][] = report
       ? [['Total slots', m.total], ...Object.entries((m.outcomes as Record<string, number>) || {}), ['Approved optional skips', m.skipped], ['Completion', rate(m.completion)], ['Pass rate', rate(m.passRate)], ['Design coverage', rate(m.design)], ['Verification coverage', rate(m.verification)]]
       : [];
@@ -169,7 +172,7 @@ export class ExportsController {
       ['Evaluation', evaluationStatus],
       ['Fingerprint', report?.fingerprint],
       ['Historical (frozen at deployment)', !!d.finalReport],
-      ['Generated', new Date().toISOString()],
+      ['Generated', clock.date().toISOString()],
     ];
     if (kind === 'xlsx') {
       const sheets: Sheet[] = [

@@ -13,6 +13,7 @@ import { z } from 'zod';
 import { config } from './config/env';
 import { command, kinds } from './modules/catalog';
 import { Db } from './common/db';
+import { unfinishedMigrations } from './common/migrations';
 import { SessionGuard } from './common/guard';
 import { AuthController } from './modules/auth.controller';
 import { PublicController } from './modules/public.controller';
@@ -28,6 +29,7 @@ import { PlatformController } from './modules/platform.controller';
 import { SecurityController } from './modules/security.controller';
 import { ImportsController } from './modules/imports.controller';
 import { ExecutionsController } from './modules/executions.controller';
+import { clock } from './common/clock';
 
 @Controller('health')
 class Health {
@@ -41,6 +43,7 @@ class Health {
     } catch {
       throw new ServiceUnavailableException('Database unavailable.');
     }
+    if ((await unfinishedMigrations(this.db)).length) throw new ServiceUnavailableException('Database migrations are incomplete.');
     return { status: 'ready' };
   }
 }
@@ -148,7 +151,7 @@ export async function build() {
       const path = req.path.replace(/[0-9a-f]{40,}/gi, '[key]');
       res.on('finish', () => {
         const durationMs = Math.round(Number(process.hrtime.bigint() - started) / 1e5) / 10;
-        console.log(JSON.stringify({ level: 'info', event: 'request', time: new Date().toISOString(), requestId, method: req.method, path, status: res.statusCode, durationMs }));
+        console.log(JSON.stringify({ level: 'info', event: 'request', time: clock.date().toISOString(), requestId, method: req.method, path, status: res.statusCode, durationMs }));
       });
     }
     if (!req.path.startsWith('/api/v1/public/')) res.setHeader('cache-control', 'no-store');

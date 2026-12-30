@@ -2,7 +2,7 @@
 
 The workbook lists 356 variants across 188 groups. Playwright discovery reports individual checks per browser and viewport. The implementation register tracks unique workbook variants. A passing partial script does not satisfy the full workbook assertion.
 
-The working tree is based on commit `9c09639`. The inventory covers all 356 rows. It identifies 31 complete browser scripts, 47 partial variants and 278 unscripted variants. All 22 planned smoke variants have a script, with 14 complete and eight partial. The owner execution cells remain **Not Run**.
+The inventory covers all 356 rows. It identifies 323 complete browser scripts, 31 partial variants and two unscripted variants. All 22 planned smoke variants are complete. The [workbook completion report](workbook-completion.md) describes the latest pass, and the text below covers the earlier runs. The owner execution cells remain **Not Run**.
 
 The new fixtures cover separate candidate phases and role identities, four independent protected gate failures, high-priority boundaries, paginated notifications, an uncovered trace requirement, exact execution outcomes, and two independent tenants. Test setup uses a generated loopback database whose name ends in `_test`. The tests themselves drive and assert browser-visible behavior.
 
@@ -22,10 +22,14 @@ These counts use the broad run and subsequent focused runs. Each cell gives pass
 | `workbook-682ed4877c` | Whole suite, 2026-12-30 build | 121 passed | 121 passed | 119 passed, 2 failed |
 | `workbook-003c8907e0` | The two WebKit failures, one worker | — | — | 2 passed |
 | `workbook-af6d932a6b` | Whole suite, known limitations pass | 146 passed | 146 passed | 143 passed, 3 failed |
+| `workbook-0378e64aec` | Whole suite, workbook completion pass | 287 passed, 2 failed | — | — |
+| `workbook-0926689e63` | The two failures and the organization test, twice each | 4 passed, 2 failed | — | — |
+| `workbook-223b3ced1e` | Release journey and organization test, twice each | 4 passed | — | — |
+| `workbook-c5b9629886` | Release phase test | 1 passed | — | — |
 
-The last run used 36 complete and 57 partial variants. Its three WebKit failures passed after fixes. See the [known limitations pass](limitations-pass.md).
+The known limitations run used 36 complete and 57 partial variants. Its three WebKit failures passed after fixes. See the [known limitations pass](limitations-pass.md).
 
-For the two runs before it, using the latest result for each check, all 121 checks passed in each browser. **All 31 complete variants passed in all three browsers**, and the 47 partial variants passed the assertions they currently implement. The whole suite has not had a single clean run, because the two WebKit checks timed out in the full run and passed on rerun. The [2026-12-30 report](gap-closure.md) describes both.
+For the two whole-suite runs before it, using the latest result for each check, all 121 checks passed in each browser. **All 31 complete variants passed in all three browsers**, and the 47 partial variants passed the assertions they currently implement. The whole suite has not had a single clean run, because the two WebKit checks timed out in the full run and passed on rerun. The [2026-12-30 report](gap-closure.md) describes both.
 
 ## Findings
 

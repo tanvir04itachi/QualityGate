@@ -62,7 +62,11 @@ test('AUT-QG-11-010-V01 / AUT-QG-13-003-V01 / FR-11-04 / FR-13-07 / E2E-12 · ea
     await everyone('Release Review');
 
     // A rejection returns the release, keeps the earlier decision and says why it no longer counts.
-    await decide(RM, 'Return to testing', notes('The release window moved.'));
+    await decide(RM, 'Return to testing', async dialog => {
+      await dialog.getByRole('button', { name: 'Return to testing', exact: true }).click();
+      await expect(dialog.getByLabel('Notes', { exact: true })).toBeFocused(); // No reason, no rejection.
+      await notes('The release window moved.')(dialog);
+    });
     await everyone('Testing');
     await expect(button(QL, 'Request QA review')).toBeDisabled();
     await expect(reasons(QL)).toContainText('Evaluate');
@@ -107,7 +111,7 @@ test('AUT-QG-11-010-V01 / AUT-QG-13-003-V01 / FR-11-04 / FR-13-07 / E2E-12 · ea
   }
 });
 
-test('AUT-QG-14-005-V01 / E2E-08 · an approved requirement change needs a reviewed case, a new baseline and a retest @p0 @release', async ({ browser, baseURL }, info) => {
+test('AUT-QG-14-005-V01 / AUT-QG-14-002-V01 / E2E-08 · an approved requirement change needs a reviewed case, a new baseline and a retest @p0 @release', async ({ browser, baseURL }, info) => {
   test.setTimeout(240_000);
   const pages: Record<string, Page> = {};
   try {
@@ -175,12 +179,17 @@ test('AUT-QG-14-005-V01 / E2E-08 · an approved requirement change needs a revie
     const baselines = QL.getByRole('heading', { name: 'Baselines', exact: true }).locator('..').getByRole('listitem');
     await expect(baselines).toHaveCount(2);
     await expect(baselines.last()).toContainText('Historical');
+    await navigate(QL, 'Traceability matrix');
+    await choose(QL, 'Scope', /· Release.*baseline/);
+    const traced = QL.getByRole('main').getByRole('row').filter({ hasText: /REQ-/ });
+    await expect(traced).toHaveCount(1);
+    await expect(traced).toContainText(/SLOT-\d+ Passed.*Passed/);
   } finally {
     await Promise.all(Object.values(pages).map(page => page.context().close()));
   }
 });
 
-test('AUT-QG-02-009-V01 / E2E-07 / FR-02-04 · switching organization, going back and losing access never mix two tenants @p0 @scope', async ({ page, browser, baseURL }, info) => {
+test('AUT-QG-02-009-V01 / AUT-QG-16-002-V01 / E2E-07 / FR-02-04 · switching organization, going back and losing access never mix two tenants @p0 @scope', async ({ page, browser, baseURL }, info) => {
   await actor(page, fixture(info, 'switcher'), 'QA');
   const main = page.getByRole('main');
   await choose(page, 'Organization', /First organization/);
@@ -194,6 +203,23 @@ test('AUT-QG-02-009-V01 / E2E-07 / FR-02-04 · switching organization, going bac
   await expect(page.getByRole('button', { name: 'Req', exact: true })).toHaveCount(0);
   await page.getByRole('textbox', { name: 'Search records' }).fill('Req');
   await expect(main.getByRole('region', { name: 'Requirements', exact: true }).getByRole('row')).toHaveCount(2);
+
+  // Report filters belong to one project as well.
+  await navigate(page, 'Quality summary');
+  await page.getByRole('tab', { name: 'Dashboard' }).click();
+  await choose(page, 'Filter by release', /Second Release/);
+  await page.getByLabel('From', { exact: true }).fill('2099-01-01');
+  await expect(page.getByText('No test slots in this scope yet.')).toBeVisible();
+  await choose(page, 'Organization', /First organization/);
+  await navigate(page, 'Quality summary');
+  await page.getByRole('tab', { name: 'Dashboard' }).click();
+  await expect(page.getByLabel('From', { exact: true })).toHaveValue('');
+  const releases = page.getByRole('combobox', { name: 'Filter by release', exact: true });
+  await expect(releases).toHaveValue('');
+  await expect(releases.getByRole('option', { name: /Second/ })).toHaveCount(0);
+  await expect(page.locator('.metrics > div').filter({ hasText: 'Execution completion' })).toContainText('1 of 1');
+  await choose(page, 'Organization', /Second organization/);
+  await navigate(page, 'Requirements');
 
   await page.goto(first);
   await expect(page.getByRole('dialog').getByRole('heading', { name: 'Req', exact: true })).toBeVisible();

@@ -10,7 +10,7 @@ test('AUT-QG-01-005-V01 · identical recovery guidance @m01 @modules',async({pag
   await expect(page.getByRole('main').getByRole('alert')).toHaveText('Contact your workspace administrator for a single-use reset token.');
  }
 });
-test('AUT-QG-16-001-V02 · protected failure dominates summary @m16 @modules',async({page})=>{
+test('AUT-QG-16-001-V02 · protected failure dominates summary @m16 @modules',async({page,browser,baseURL})=>{
  await login(page,'ST');await navigate(page,'Quality summary');
  await expect(page.getByText('Blocked',{exact:true})).toBeVisible();
  const gate=page.getByRole('row').filter({hasText:'Unresolved critical defects'});await expect(gate).toContainText('Failed');
@@ -21,6 +21,14 @@ test('AUT-QG-16-001-V02 · protected failure dominates summary @m16 @modules',as
  const releaseKey=heading?.split(' · ')[0];
  expect(csv).toContain('"Release","Gate","Label","Actual","Threshold","Numerator","Denominator","Result","Type"');
  const protectedRow=csv.split(/\r?\n/).find(line=>line.startsWith(`"${releaseKey}","PG-04",`));
+ const overview=page.getByRole('main');
+ await navigate(page,'Overview');await expect(overview.locator('.readiness')).toContainText('Blocked');
+ await expect(overview.locator('.metrics > div').filter({hasText:'Unresolved critical defects'}).locator('strong')).toHaveText('1');
+ const lead=await browser.newPage({baseURL});
+ try{
+  await login(lead,'QL');await navigate(lead,'Quality gates');await expect(lead.locator('.readiness').first()).toContainText('Blocked');
+  await expect(lead.getByRole('row').filter({hasText:'PG-04'}).first()).toContainText('Failed');
+ }finally{await lead.context().close();}
  expect(protectedRow).toMatch(/^"[^"]+","PG-04","Unresolved critical defects","1","0","[^"]*","[^"]*","FAIL","Blocking"$/i);
 });
 

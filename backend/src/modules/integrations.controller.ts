@@ -9,6 +9,7 @@ import { note, parse, title, uuid } from '../common/validation';
 import { deployedTo } from './deployments';
 import { fields } from './readiness';
 import { requireRole, scope, WorkflowService } from './workflow.service';
+import { clock } from '../common/clock';
 
 /** Each scope is bounded by the creator's own role: a token never exceeds its creator's rights. */
 export const tokenScopes = { runs: ['AE', 'QL'], builds: ['DEV'], deployments: ['RM'] } as const;
@@ -31,7 +32,7 @@ export class IntegrationsController {
     const c = await scope(this.db, p, r.actor.id);
     requireRole(c.roles, ['PM', 'QL', 'AE', 'DEV', 'RM']);
     const rows = await this.db.integrationToken.findMany({ where: { projectId: p }, orderBy: { createdAt: 'desc' }, select: { id: true, name: true, prefix: true, scopes: true, createdBy: true, expiresAt: true, revokedAt: true, lastUsedAt: true, createdAt: true } });
-    const now = Date.now();
+    const now = clock.now();
     return rows.map(t => ({ ...t, status: t.revokedAt ? 'Revoked' : t.expiresAt.getTime() <= now ? 'Expired' : 'Active' }));
   }
 
@@ -41,11 +42,11 @@ export class IntegrationsController {
       const c = await scope(tx, p, r.actor.id);
       if (c.demo) throw new ForbiddenException('Integration tokens are not available in the demo workspace.');
       for (const s of v.scopes) requireRole(c.roles, tokenScopes[s]);
-      const active = await tx.integrationToken.count({ where: { projectId: p, revokedAt: null, expiresAt: { gt: new Date() } } });
+      const active = await tx.integrationToken.count({ where: { projectId: p, revokedAt: null, expiresAt: { gt: clock.date() } } });
       if (active >= 20) throw new BadRequestException('Revoke an unused token first (limit 20 active tokens per project).');
       const value = PREFIX + randomToken(32);
       const row = await tx.integrationToken.create({
-        data: { projectId: p, name: v.name, hash: sha256(value), prefix: value.slice(0, 12), scopes: [...new Set(v.scopes)], createdBy: c.actor, expiresAt: new Date(Date.now() + v.expiresInDays * 86400000) },
+        data: { projectId: p, name: v.name, hash: sha256(value), prefix: value.slice(0, 12), scopes: [...new Set(v.scopes)], createdBy: c.actor, expiresAt: new Date(clock.now() + v.expiresInDays * 86400000) },
       });
       await tx.event.create({ data: { projectId: p, actorId: c.actor, action: 'token-create', target: row.prefix, targetId: row.id, detail: { name: row.name, scopes: row.scopes, expiresAt: row.expiresAt.toISOString() } } });
       return { id: row.id, name: row.name, prefix: row.prefix, scopes: row.scopes, expiresAt: row.expiresAt, token: value, notice: 'Copy this token now. It is not shown again.' };
@@ -66,7 +67,7 @@ export class IntegrationsController {
       // The creator, or a PM/QL, may revoke.
       if (row.createdBy !== c.actor) requireRole(c.roles, ['PM', 'QL']);
       if (row.revokedAt) return { id, revokedAt: row.revokedAt };
-      const updated = await tx.integrationToken.update({ where: { id }, data: { revokedAt: new Date() } });
+      const updated = await tx.integrationToken.update({ where: { id }, data: { revokedAt: clock.date() } });
       await tx.event.create({ data: { projectId: p, actorId: c.actor, action: 'token-revoke', target: row.prefix, targetId: id, reason } });
       return { id, revokedAt: updated.revokedAt };
     });
@@ -149,9 +150,9 @@ export class IntegrationsController {
     const value = /^Bearer (qgt_[0-9a-f]{64})$/.exec(auth || '')?.[1];
     if (!value) throw new UnauthorizedException('A valid integration token is required.');
     const row = await this.db.integrationToken.findUnique({ where: { hash: sha256(value) } });
-    if (!row || row.revokedAt || row.expiresAt.getTime() <= Date.now()) throw new UnauthorizedException('A valid integration token is required.');
+    if (!row || row.revokedAt || row.expiresAt.getTime() <= clock.now()) throw new UnauthorizedException('A valid integration token is required.');
     if (!row.scopes.includes(needed)) throw new ForbiddenException('This token is not allowed to ' + needed + '.');
-    await this.db.integrationToken.update({ where: { id: row.id }, data: { lastUsedAt: new Date() } });
+    await this.db.integrationToken.update({ where: { id: row.id }, data: { lastUsedAt: clock.date() } });
     return row;
   }
 

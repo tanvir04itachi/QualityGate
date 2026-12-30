@@ -316,6 +316,13 @@ test('AUT-QG-16-001-V01 · release denominators agree across reports and evaluat
   await expect(metric('Execution completion')).toContainText('99 of 100');
   await expect(metric('Pass rate')).toContainText('94 of 98');
   await expect(metric('Unresolved defects').locator('strong')).toHaveText('0');
+  await navigate(page, 'Defect tracker');
+  await page.getByRole('tab', { name: 'List', exact: true }).click();
+  await expect(page.getByText('Defect tracker: nothing here yet.')).toBeVisible();
+  await navigate(page, 'Execution runner');
+  const mine = page.getByRole('checkbox', { name: 'Assigned to me' });
+  if (await mine.isChecked()) await mine.uncheck();
+  await expect(page.getByRole('main')).toContainText('100 slots');
   await navigate(page, 'Traceability matrix');
   const scope = page.getByRole('combobox', { name: 'Scope', exact: true });
   const baseline = scope.getByRole('option', { name: /REL-.*baseline/ });
@@ -394,6 +401,19 @@ test('AUT-QG-13-004-V05 · restored deployment availability never restores an ol
     await expect(button(page, 'Record deployment')).toHaveCount(0);
     await page.getByRole('tab', { name: 'Decisions' }).click();
     await expect(page.getByRole('region', { name: 'Decision history' }).getByRole('row').filter({ hasText: 'Release authorization' })).toContainText('Invalidated');
+    // New authorization needs a new evaluation, review and sign-off.
+    await expect(button(page, 'Authorize release')).toHaveCount(0);
+    const lead = await browser.newPage({ baseURL });
+    try {
+      await actor(lead, name, 'QL');
+      await navigate(lead, 'Releases');
+      await expect(button(lead, 'Request QA review')).toBeDisabled();
+      await button(lead, 'Evaluate').click();
+      await expect(lead.locator('.readiness')).toContainText('Eligible');
+      await expect(button(lead, 'Request QA review')).toBeEnabled();
+    } finally {
+      await lead.context().close();
+    }
   } finally {
     await dev.context().close();
   }

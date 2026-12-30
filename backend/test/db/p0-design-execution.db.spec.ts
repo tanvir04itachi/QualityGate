@@ -299,6 +299,32 @@ describe('Defects', () => {
     expect((await db.version.findMany({ where: { itemId: bug.id }, orderBy: { revision: 'asc' } })).map(v => v.state)).toEqual(['New', 'Triaged', 'Assigned', 'In Progress', 'Fixed', 'Ready for Retest', 'Reopened']);
   });
 
+  it('BR-13 / FR-08-06 a pass in another environment does not verify a defect, except one reported after release', async () => {
+    const j = await journey();
+    const other = await create(j.w, 'RM', 'environments', 'Second environment', {});
+    await act(j.w, 'DEV', j.build.id, 'deploy', { environmentId: other.id });
+    const cycle = await create(j.w, 'QL', 'cycles', 'Elsewhere', { planId: j.plan.id, buildId: j.build.id, environmentId: other.id });
+    const elsewhere = await create(j.w, 'QL', 'slots', 'Elsewhere', { caseId: j.test.id, cycleId: cycle.id, assigneeId: j.w.people.QA, category: 'Functional', mandatory: true });
+    await act(j.w, 'QL', cycle.id, 'start');
+    await act(j.w, 'QA', elsewhere.id, 'record', { outcome: 'Passed', notes: 'ok' });
+    const fixed = async (extra: object) => {
+      const bug = await create(j.w, 'QA', 'defects', 'Bug', { severity: 'Major', priority: 'P1', notes: 'x', buildId: j.build.id, ...extra });
+      await act(j.w, 'PM', bug.id, 'triage');
+      await act(j.w, 'PM', bug.id, 'assign', { assigneeId: j.w.people.DEV });
+      await act(j.w, 'DEV', bug.id, 'start');
+      await act(j.w, 'DEV', bug.id, 'fix', { buildId: j.build.id, notes: 'x' });
+      await act(j.w, 'DEV', bug.id, 'request-retest');
+      return bug.id;
+    };
+    const bug = await fixed({ environmentId: j.env.id });
+    await refused(j.w, 'QA', bug, 'verify', { slotId: elsewhere.id, notes: 'ok' }, /environment where the defect was reported/);
+    expect(await act(j.w, 'QA', bug, 'verify', { slotId: j.slot.id, notes: 'ok' })).toMatchObject({ state: 'Verified' });
+    expect(await act(j.w, 'QA', await fixed({}), 'verify', { slotId: elsewhere.id, notes: 'ok' })).toMatchObject({ state: 'Verified' });
+    const late = await fixed({ environmentId: j.env.id });
+    await db.item.update({ where: { id: late }, data: { data: { ...(await read(late)).data as object, postRelease: true } } });
+    expect(await act(j.w, 'QA', late, 'verify', { slotId: elsewhere.id, notes: 'ok' })).toMatchObject({ state: 'Verified' });
+  });
+
   it('FR-08-07 reopening a verified critical defect invalidates the authorization in the same step', async () => {
     const j = await journey();
     const retest = await j.extraSlot();

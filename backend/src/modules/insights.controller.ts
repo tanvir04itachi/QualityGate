@@ -3,12 +3,14 @@ import { Item, Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { Db } from '../common/db';
 import { ActorRequest, SessionGuard } from '../common/guard';
+import { bounded } from '../common/bounded';
 import { parse, uuid } from '../common/validation';
 import { assess, decide, percent, readGroup, Rational } from './policy';
 import { activeDefect, computeSlots, evaluate, fields, Fields, ratio } from './readiness';
 import { readers } from './project.controller';
 import { suggest } from './regression.controller';
 import { requireRole, scope } from './workflow.service';
+import { clock } from '../common/clock';
 
 const everyone = [...readers, 'ST'];
 const outcomes = ['Not Run', 'In Progress', 'Passed', 'Failed', 'Blocked', 'Skipped'];
@@ -34,6 +36,12 @@ const dataEq = (path: string, value: string): Prisma.ItemWhereInput => ({ data: 
 @UseGuards(SessionGuard)
 export class InsightsController {
   constructor(readonly db: Db) {}
+
+  private slotGroups(p: string) {
+    return this.db.$queryRaw<{ state: string; n: number; data: Fields }[]>`
+      SELECT state, count(*)::int AS n, jsonb_build_object('assigneeId', data->'assigneeId', 'cycleId', data->'cycleId', 'category', data->'category', 'mandatory', data->'mandatory', 'skipApproved', data->'skipApproved') AS data
+      FROM "Item" WHERE "projectId" = ${p}::uuid AND kind = 'slots' GROUP BY 1, 3`;
+  }
 
   private async scoped(p: string, r: ActorRequest, roles = everyone) {
     const c = await scope(this.db, p, r.actor.id);
@@ -93,8 +101,8 @@ export class InsightsController {
     if (q.cycle) and.push(dataEq('cycleId', q.cycle));
     if (q.environment) and.push(dataEq('environmentId', q.environment));
     const time = q.from || q.to ? { updatedAt: { ...(q.from ? { gte: new Date(q.from + 'T00:00:00Z') } : {}), ...(q.to ? { lt: new Date(new Date(q.to + 'T00:00:00Z').getTime() + 86400000) } : {}) } } : {};
-    const slots = await this.db.item.findMany({ where: { projectId: p, kind: 'slots', AND: and, ...time } });
-    const defects = (await this.db.item.findMany({ where: { projectId: p, kind: 'defects' } })).filter(activeDefect).filter(d => {
+    const slots = await bounded('test slots', take => this.db.item.findMany({ where: { projectId: p, kind: 'slots', AND: and, ...time }, take }));
+    const defects = (await bounded('defects', take => this.db.item.findMany({ where: { projectId: p, kind: 'defects' }, take }))).filter(activeDefect).filter(d => {
       const f = fields(d);
       return (!q.build || f.buildId === q.build) && (!release || f.severity === 'Critical' || f.releaseId === release.id || f.buildId === fields(release).buildId);
     });
@@ -126,19 +134,19 @@ export class InsightsController {
   }
 
   async projectRtm(p: string) {
-    const requirements = await this.db.item.findMany({ where: { projectId: p, kind: 'requirements', state: { not: 'Archived' } }, orderBy: { key: 'asc' } });
-    const links = await this.db.link.findMany({ where: { projectId: p, removedAt: null, targetId: { in: requirements.map(x => x.id) } } });
+    const requirements = await bounded('requirements', take => this.db.item.findMany({ where: { projectId: p, kind: 'requirements', state: { not: 'Archived' } }, orderBy: { key: 'asc' }, take }));
+    const links = await bounded('links', take => this.db.link.findMany({ where: { projectId: p, removedAt: null, targetId: { in: requirements.map(x => x.id) } }, take }));
     const cases = await this.db.item.findMany({ where: { projectId: p, kind: 'cases', id: { in: [...new Set(links.map(l => l.sourceId))] } } });
     const casesById = new Map(cases.map(c => [c.id, c]));
     // Newest first: the first slot seen per case version is its current outcome.
     const latestSlot = new Map<string, Item>();
-    for (const s of await this.db.item.findMany({ where: { projectId: p, kind: 'slots' }, orderBy: { updatedAt: 'desc' } })) {
+    for (const s of await bounded('test slots', take => this.db.item.findMany({ where: { projectId: p, kind: 'slots' }, orderBy: { updatedAt: 'desc' }, take }))) {
       const key = fields(s).caseId + '|' + fields(s).caseRevision;
       if (!latestSlot.has(key)) latestSlot.set(key, s);
     }
     const linksByRequirement = new Map<string, typeof links>();
     for (const l of links) linksByRequirement.set(l.targetId, [...(linksByRequirement.get(l.targetId) || []), l]);
-    const defects = await this.db.item.findMany({ where: { projectId: p, kind: 'defects' } });
+    const defects = await bounded('defects', take => this.db.item.findMany({ where: { projectId: p, kind: 'defects' }, take }));
     const rows = requirements.map(req => {
       const approved = req.state === 'Approved';
       const reqLinks = linksByRequirement.get(req.id) || [];
@@ -195,7 +203,7 @@ export class InsightsController {
     if (assignee) parse(uuid, assignee);
     const cycle = await this.db.item.findFirst({ where: { projectId: p, kind: 'cycles', id } });
     if (!cycle) throw new NotFoundException();
-    const all = await this.db.item.findMany({ where: { projectId: p, kind: 'slots', ...dataEq('cycleId', id) } });
+    const all = await bounded('test slots', take => this.db.item.findMany({ where: { projectId: p, kind: 'slots', ...dataEq('cycleId', id) }, take }));
     const slots = assignee ? all.filter(s => fields(s).assigneeId === assignee) : all;
     const testers = [...new Set(all.map(s => fields(s).assigneeId as string))].map(userId => ({ userId, ...distribution(all.filter(s => fields(s).assigneeId === userId)) }));
     return { cycle: { id: cycle.id, key: cycle.key, title: cycle.title, state: cycle.state }, ...distribution(slots), testers };
@@ -207,7 +215,7 @@ export class InsightsController {
     const plan = await this.db.item.findFirst({ where: { projectId: p, kind: 'plans', id } });
     if (!plan) throw new NotFoundException();
     const cycles = await this.db.item.findMany({ where: { projectId: p, kind: 'cycles', ...dataEq('planId', id) }, orderBy: { createdAt: 'asc' } });
-    const slots = cycles.length ? await this.db.item.findMany({ where: { projectId: p, kind: 'slots', OR: cycles.map(c => dataEq('cycleId', c.id)) } }) : [];
+    const slots = cycles.length ? await bounded('test slots', take => this.db.item.findMany({ where: { projectId: p, kind: 'slots', OR: cycles.map(c => dataEq('cycleId', c.id)) }, take })) : [];
     return {
       plan: { id: plan.id, key: plan.key, title: plan.title, state: plan.state, riskScore: fields(plan).riskScore ?? null },
       ...distribution(slots),
@@ -219,8 +227,8 @@ export class InsightsController {
   @Get('workload') async workload(@Param('projectId', ParseUUIDPipe) p: string, @Req() r: ActorRequest) {
     await this.scoped(p, r, readers);
     const [slots, defects, grants] = await Promise.all([
-      this.db.item.findMany({ where: { projectId: p, kind: 'slots' }, select: { state: true, data: true } }),
-      this.db.item.findMany({ where: { projectId: p, kind: 'defects' } }),
+      this.slotGroups(p),
+      bounded('defects', take => this.db.item.findMany({ where: { projectId: p, kind: 'defects' }, take })),
       this.db.grant.findMany({
         where: { projectId: p, user: { active: true, memberships: { some: { active: true, org: { projects: { some: { id: p } } } } } } },
         select: { userId: true, user: { select: { name: true } } },
@@ -234,7 +242,7 @@ export class InsightsController {
     for (const u of gone) people.set(u.id, { userId: u.id, name: u.name, former: true, openSlots: 0, completedSlots: 0, openDefects: 0 });
     for (const s of slots) {
       const row = people.get((s.data as Fields).assigneeId);
-      if (row) row[['Not Run', 'In Progress'].includes(s.state) ? 'openSlots' : 'completedSlots']++;
+      if (row) row[['Not Run', 'In Progress'].includes(s.state) ? 'openSlots' : 'completedSlots'] += s.n;
     }
     for (const d of defects.filter(activeDefect)) {
       const row = people.get(fields(d).assigneeId);
@@ -247,16 +255,18 @@ export class InsightsController {
   @Get('trends') async trends(@Param('projectId', ParseUUIDPipe) p: string, @Req() r: ActorRequest) {
     await this.scoped(p, r);
     const cycles = await this.db.item.findMany({ where: { projectId: p, kind: 'cycles', state: { notIn: ['Draft', 'Cancelled'] } }, orderBy: { createdAt: 'asc' } });
-    const slots = await this.db.item.findMany({ where: { projectId: p, kind: 'slots' } });
-    const defects = await this.db.item.findMany({ where: { projectId: p, kind: 'defects' } });
+    // Equal slots are counted by the database; each group stands for its number of slots here.
+    const slots = (await this.slotGroups(p)).flatMap(g => Array<Item>(g.n).fill(g as unknown as Item));
+    const firstSlot = await this.db.item.aggregate({ where: { projectId: p, kind: 'slots' }, _min: { createdAt: true } });
+    const defects = await bounded('defects', take => this.db.item.findMany({ where: { projectId: p, kind: 'defects' }, take }));
     const resolvedOnce = defects.filter(d => ['Verified', 'Closed', 'Reopened'].includes(d.state) || fields(d).reopenCount);
     const reopened = defects.filter(d => (fields(d).reopenCount || 0) > 0);
     const releases = await this.db.item.findMany({ where: { projectId: p, kind: 'releases' }, select: { id: true, key: true, state: true } });
-    const times = [...cycles, ...slots, ...defects].map(x => x.createdAt.getTime());
+    const times = [...cycles, ...defects].map(x => x.createdAt.getTime()).concat(firstSlot._min.createdAt?.getTime() ?? []);
     const from = times.reduce((a, b) => Math.min(a, b), Infinity);
     return {
       // All recorded work is included, from the first cycle, slot or defect until now.
-      period: times.length ? { from: new Date(from), to: new Date() } : { from: null, to: null },
+      period: times.length ? { from: new Date(from), to: clock.date() } : { from: null, to: null },
       definitions: {
         completion: 'Accounted slots (Passed, Failed, Blocked, approved optional Skipped) / all slots in the cycle.',
         passRate: 'Passed / (all slots − approved optional Skipped). N/A when the denominator is zero.',
@@ -273,8 +283,8 @@ export class InsightsController {
   /** FR-08-09: defect aging from creation and from the last state change (UTC days). */
   @Get('defects/aging') async aging(@Param('projectId', ParseUUIDPipe) p: string, @Req() r: ActorRequest) {
     await this.scoped(p, r, readers);
-    const defects = (await this.db.item.findMany({ where: { projectId: p, kind: 'defects' }, include: { versions: { orderBy: { revision: 'desc' }, select: { state: true, createdAt: true } } } })).filter(activeDefect);
-    const now = Date.now();
+    const defects = (await bounded('defects', take => this.db.item.findMany({ where: { projectId: p, kind: 'defects' }, include: { versions: { orderBy: { revision: 'desc' }, select: { state: true, createdAt: true } } }, take }))).filter(activeDefect);
+    const now = clock.now();
     const day = 86400000;
     const rows = defects.map(d => {
       let since = d.createdAt;
@@ -292,7 +302,7 @@ export class InsightsController {
   /** FR-15-07: flaky = both pass and fail among the last 5 accepted comparable automated runs, with at least 3 runs. */
   @Get('automation/flaky') async flaky(@Param('projectId', ParseUUIDPipe) p: string, @Req() r: ActorRequest) {
     await this.scoped(p, r, readers);
-    const versions = await this.db.version.findMany({ where: { action: 'Automation accepted', item: { projectId: p, kind: 'slots' } }, orderBy: { createdAt: 'desc' }, select: { state: true, data: true, createdAt: true } });
+    const versions = await bounded('automated results', take => this.db.version.findMany({ where: { action: 'Automation accepted', item: { projectId: p, kind: 'slots' } }, orderBy: { createdAt: 'desc' }, select: { state: true, data: true, createdAt: true }, take }));
     const groups = new Map<string, { caseId: string; caseRevision: number; environmentId: string; dataset: string; outcomes: string[] }>();
     for (const v of versions) {
       const d = v.data as Fields;

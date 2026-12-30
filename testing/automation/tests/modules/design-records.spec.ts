@@ -167,7 +167,15 @@ test('AUT-QG-06-006-V01 · search and priority filters keep the correct case ord
  await priority.selectOption('P1');
  await expect(matching).toHaveCount(1);
  await expect(matching.first()).toContainText(search+' P1');
+ await page.getByRole('combobox',{name:'Filter by type'}).selectOption('Smoke');
+ await expect(page.getByText('No matching records.',{exact:true})).toBeVisible();
+ await page.getByRole('combobox',{name:'Filter by type'}).selectOption('Functional');
+ await expect(matching).toHaveCount(1);
  await priority.selectOption('P2');
  await expect(page.getByText('No matching records.',{exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Clear filters'}).click();
+ await expect(page.getByRole('textbox',{name:'Search records'})).toHaveValue('');
+ await expect(priority).toHaveValue('');
+ await expect(page.getByRole('region',{name:'Test cases',exact:true}).getByRole('row').nth(3)).toBeVisible();
 });
 

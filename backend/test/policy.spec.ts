@@ -1,4 +1,4 @@
-import {assess,decide,readGroup} from '../src/modules/policy';
+import {assess,decide,rateText,readGroup} from '../src/modules/policy';
 import {parseAny,parseReport} from '../src/modules/imports';
 const pct={n:100,d:1},unknown={n:0,d:0};
 const vals={completion:pct,passRate:unknown,design:pct,verification:pct,openHigh:unknown,smoke:pct,regression:pct,automation:pct};
@@ -41,4 +41,7 @@ it('AT-40 rejects malformed, deep and entity-bearing reports without reading any
  let deep:unknown={title:'s',specs:[{title:'t',tests:[{results:[{status:'passed'}]}]}]};for(let i=0;i<2000;i++)deep={title:'s',suites:[deep]};
  expect(()=>parseAny('playwright',JSON.stringify({suites:[deep]}))).toThrow(/report/i);
  for(const json of ['','{','[]','null','{"results":{}}','{"results":[{"name":"a"}]}'])for(const format of ['playwright','qualitygate'] as const)expect(()=>parseAny(format,json)).toThrow(/report/i);
+});
+test('a displayed rate keeps two decimals and never rounds up to a whole number',()=>{
+ expect([9400/98,189900/1999,99.999,95,200/3,0,100].map(rateText)).toEqual(['95.92%','94.99%','99.99%','95.00%','66.67%','0.00%','100.00%']);
 });

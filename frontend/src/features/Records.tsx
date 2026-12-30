@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, ChevronRight, Plus, Search, X } from 'lucide-react';
 import { Empty, ErrorState, Loading } from '../components/States';
+import { membersWith } from '../components/Fields';
 import { OwnerKind } from '../components/Reference';
 import { Badge } from '../components/Status';
 import { rememberItem } from '../services/location';
@@ -166,8 +167,12 @@ export function Records({ project, view, roles, actor, item, go, onOpen, embedde
 
 function NarrowBy({ project, field, from, value, onChange }: { project: string; field: string; from: string | string[]; value: string; onChange: (v: string) => void }) {
   const fixed = Array.isArray(from);
-  const records = useAll(project, fixed ? '' : from, fixed ? null : 'archived=false');
-  const options = fixed ? from.map(v => [v, v]) : (records.data || []).map(r => [r.id, `${r.key} · ${r.title}`]);
+  const people = from === 'members'; // Work is assigned to developers here.
+  const records = useAll(project, fixed || people ? '' : from, fixed || people ? null : 'archived=false');
+  const directory = useApi(people ? `projects/${project}/directory` : null, 60000);
+  const options = fixed ? from.map(v => [v, v])
+    : people ? membersWith(directory.data, ['DEV']).map(m => [m.id, m.name])
+    : (records.data || []).map(r => [r.id, `${r.key} · ${r.title}`]);
   return (
     <select className="filter" aria-label={'Filter by ' + human(field).toLowerCase()} value={value} onChange={e => onChange(e.target.value)}>
       <option value="">{human(field)}: any</option>

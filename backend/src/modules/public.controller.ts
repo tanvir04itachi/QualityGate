@@ -9,6 +9,7 @@ import {parse,uuid} from '../common/validation';
 import {requireRole,scope} from './workflow.service';
 import {fields} from './readiness';
 import {orgEvent} from '../common/org-audit';
+import { clock } from '../common/clock';
 @Controller()
 export class PublicController{
  constructor(readonly db:Db){}
@@ -80,7 +81,7 @@ export class PublicController{
    const defects=await this.db.item.count({where:{projectId:p.id,kind:'defects',state:{notIn:['Closed','Verified','Rejected','Duplicate']}}});
    rows.push({...p,openDefects:defects,release:latest?{id:latest.id,key:latest.key,title:latest.title,state:latest.state,readiness:d!.finalReport?.readiness??d!.evaluation?.readiness??null,evaluatedAt:d!.evaluation?.createdAt??null}:null});
   }
-  return {organization:org,generatedAt:new Date().toISOString(),projects:rows};
+  return {organization:org,generatedAt:clock.date().toISOString(),projects:rows};
  }
 }
 

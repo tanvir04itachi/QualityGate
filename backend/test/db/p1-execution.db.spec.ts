@@ -36,6 +36,8 @@ describe('Execution', () => {
     await refused(j.w, 'QA', bug.id, 'link-attempt', { slotId: a.id }, /already linked/);
     await act(j.w, 'QA', bug.id, 'link-attempt', { slotId: b.id });
     expect(fields(await read(bug.id)).attempts).toHaveLength(2);
+    for (const s of [a, b]) expect((await project.list(j.w.id, 'defects', { slotId: s.id }, as(j.w.people.QA))).items.map(d => d.id)).toEqual([bug.id]);
+    expect((await project.list(j.w.id, 'defects', { slotId: j.slot.id }, as(j.w.people.QA))).total).toBe(0);
     expect((await insights.dashboard(j.w.id, as(j.w.people.QA), {})).defects).toMatchObject({ unresolved: 1, bySeverity: { Major: 1 } });
     expect((await j.evaluate()).metrics.high).toBe(1);
   });

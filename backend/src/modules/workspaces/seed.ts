@@ -1,12 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import { Tx } from '../../common/db';
+import { clock } from '../../common/clock';
 export const projectRoles = ['PM','DEV','QA','AE','QL','RM','ST','AU'] as const;
 export const demoRoles = ['QA','DEV','QL','RM','PM'] as const;
 const names:Record<string,string>={QA:'Maya Rahman',DEV:'Theo Chen',QL:'Imani Brooks',PM:'Ari Khan',RM:'Nina Park',AE:'Jo Rivera',ST:'Alex Roy',AU:'Sam Das',OA:'Tara Ali',PA:'Morgan Lee'};
 export async function seedWorkspace(tx:Tx, demo:boolean, passwordHash?:string, demoMinutes=120) {
   const tag=randomUUID();
-  const org=await tx.organization.create({data:{name:demo?'Northstar · Fictional demo':'QualityGate QA',slug:'qg-'+tag,demoExpiresAt:demo?new Date(Date.now()+demoMinutes*60000):null}});
+  const org=await tx.organization.create({data:{name:demo?'Northstar · Fictional demo':'QualityGate QA',slug:'qg-'+tag,demoExpiresAt:demo?new Date(clock.now()+demoMinutes*60000):null}});
   const project=await tx.project.create({data:{orgId:org.id,key:'SHOP',name:'Commerce Platform',state:'Active'}});
   const actors:Record<string,string>={};
   for (const role of demo?demoRoles:[...projectRoles,'OA','PA']) {

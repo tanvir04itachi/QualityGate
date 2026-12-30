@@ -22,6 +22,8 @@ export function readGroup(raw:unknown):Expression{
 export type Truth='PASS'|'FAIL'|'UNKNOWN';
 export type Rational={n:number;d:number};
 export const percent=(n:number,d:number):Rational=>({n:n*100,d});
+/** Text for a rate: two decimals, but a value below a whole number never rounds up to it, so 94.9975 reads 94.99. */
+export const rateText=(value:number)=>{const near=Math.round(value*100)/100;return(Number.isInteger(near)&&value<near-1e-9?near-0.01:near).toFixed(2)+'%';};
 export function decide(value:Rational,threshold:number,op:Leaf['operator']):Truth{
  if(value.d===0)return 'UNKNOWN';
  // PostgreSQL slot counts are integers. Convert the decimal threshold to a rational before comparing.

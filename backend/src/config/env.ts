@@ -46,6 +46,8 @@ const schema = z.object({
   REPORT_MAX_BYTES: int(2097152, 1024, 5242880),
   REPORT_MAX_RESULTS: int(5000, 1, 5000),
   EXPORT_MAX_ROWS: int(10000, 100, 10000),
+  // NFR-08: records of one kind that a report may read. Larger scopes are refused with a request to narrow them.
+  REPORT_MAX_RECORDS: int(20000, 100, 100000),
   IMPORT_MAX_ROWS: int(500, 1, 5000),
   REGRESSION_MAX_DEPTH: int(5, 1, 10),
 

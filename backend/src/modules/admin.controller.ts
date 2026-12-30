@@ -10,6 +10,7 @@ import { digest } from './auth.controller';
 import {revokeDecisions} from './workflow.service';
 import { projectRoles } from './workspaces/seed';
 import { config } from '../config/env';
+import { clock } from '../common/clock';
 const pageQuery=z.strictObject({page:z.coerce.number().int().min(1).max(100000).default(1)});
 const pageSize=50;
 @Controller()
@@ -148,7 +149,7 @@ export class AdminController{
       const rows=await tx.ticket.findMany({where,take:pageSize,skip:(page-1)*pageSize,orderBy:[{expiresAt:'desc'},{id:'desc'}],select:{
         id:true,expiresAt:true,acceptedAt:true,revokedAt:true,user:{select:{name:true,email:true}},
       }});
-      const now=new Date();
+      const now=clock.date();
       return {total,items:rows.map(({acceptedAt,revokedAt,user,...row})=>({...row,...user,status:acceptedAt?'Accepted':revokedAt?'Revoked':row.expiresAt<=now?'Expired':'Pending'}))};
     });
   }
@@ -159,7 +160,7 @@ export class AdminController{
       const where={id,orgId:o,kind:{in:['invite','join']}};
       const ticket=await tx.ticket.findFirst({where,select:{userId:true}});
       if(!ticket)throw new NotFoundException();
-      const now=new Date();
+      const now=clock.date();
       const changed=await tx.ticket.updateMany({where:{...where,acceptedAt:null,revokedAt:null,expiresAt:{gt:now}},data:{revokedAt:now}});
       if(!changed.count)throw new ConflictException('Only a pending invitation can be revoked.');
       await orgEvent(tx,o,r.actor.id,'Invitation revoked',ticket.userId);
@@ -168,7 +169,7 @@ export class AdminController{
   }
   @Post('organizations/:orgId/invitations')@UseGuards(SessionGuard)async invite(@Param('orgId',ParseUUIDPipe)o:string,@Body()raw:unknown,@Req()r:ActorRequest){
     const v=parse(z.strictObject({email,name:title}),raw);const token=randomBytes(32).toString('hex');
-    const expiresAt=new Date(Date.now()+config().INVITATION_TTL_DAYS*86400000);
+    const expiresAt=new Date(clock.now()+config().INVITATION_TTL_DAYS*86400000);
     const kind=await this.db.$transaction(async tx=>{
       await tx.$queryRaw`SELECT id FROM "Organization" WHERE id=${o}::uuid FOR UPDATE`;
       await this.admin(tx,o,r.actor.id);
@@ -177,7 +178,7 @@ export class AdminController{
       if(member&&(existing?.active||existing?.passwordHash||!member.active))throw new ConflictException('This account is already a member.');
       const user=existing??await tx.user.create({data:{...v,active:false,memberships:{create:{orgId:o}}}});
       const kind=existing&&!member?'join':'invite';
-      const now=new Date();
+      const now=clock.date();
       await tx.ticket.updateMany({where:{userId:user.id,orgId:o,kind,acceptedAt:null,revokedAt:null,expiresAt:{gt:now}},data:{revokedAt:now}});
       await tx.ticket.create({data:{hash:digest(token),userId:user.id,kind,expiresAt,orgId:o}});
       await orgEvent(tx,o,r.actor.id,'Invitation issued',user.id);
@@ -187,7 +188,11 @@ export class AdminController{
   @Post('organizations')@UseGuards(SessionGuard)async newOrg(@Req()r:ActorRequest,@Body()raw:unknown){
     const v=parse(z.strictObject({name:title,slug:z.string().regex(/^[a-z][a-z0-9-]{1,62}$/)}),raw);
     if(!r.actor.platformAdmin)throw new ForbiddenException();
-    return this.db.organization.create({data:{...v,memberships:{create:{userId:r.actor.id,admin:true}}},select:{id:true,name:true,slug:true}});
+    return this.db.$transaction(async tx=>{
+      const org=await tx.organization.create({data:{...v,memberships:{create:{userId:r.actor.id,admin:true}}},select:{id:true,name:true,slug:true}});
+      await orgEvent(tx,org.id,r.actor.id,'Organization created',org.slug);
+      return org;
+    });
   }
   @Post('organizations/:orgId/grants/revoke')@UseGuards(SessionGuard)async revokeGrant(@Param('orgId',ParseUUIDPipe)o:string,@Body()raw:unknown,@Req()r:ActorRequest){
     const v=parse(z.strictObject({projectId:uuid,userId:uuid,role:z.enum(projectRoles)}),raw);
@@ -229,7 +234,7 @@ export class AdminController{
     await this.db.$transaction(async tx=>{await this.admin(tx,o,r.actor.id);
       const user=await tx.user.findUnique({where:{id:userId},include:{memberships:true}});
       if(!user?.active || user.platformAdmin || user.memberships.length!==1 || !user.memberships.some(m=>m.orgId===o&&m.active))throw new ForbiddenException('Owner recovery is limited to this organization.');
-      await tx.ticket.deleteMany({where:{kind:'reset',userId}});await tx.ticket.create({data:{userId,kind:'reset',hash:digest(token),expiresAt:new Date(Date.now()+config().RECOVERY_TTL_MINUTES*60000)}});
+      await tx.ticket.deleteMany({where:{kind:'reset',userId}});await tx.ticket.create({data:{userId,kind:'reset',hash:digest(token),expiresAt:new Date(clock.now()+config().RECOVERY_TTL_MINUTES*60000)}});
       await orgEvent(tx,o,r.actor.id,'Account recovery issued',userId);await tx.securityEvent.create({data:{userId,actorId:r.actor.id,action:'Account recovery issued'}});
     });return {recovery:token};
   }
@@ -237,7 +242,7 @@ export class AdminController{
   @Post('auth/recovery/reset')async resetPassword(@Body()raw:unknown){
     const v=parse(z.strictObject({token:z.string().length(64),password}),raw);const h=await hash(v.password);
     await this.db.$transaction(async tx=>{const t=await tx.ticket.findUnique({where:{hash:digest(v.token)}});
-      if(!t||t.kind!=='reset'||t.expiresAt<=new Date())throw new ForbiddenException('Recovery link unavailable.');
+      if(!t||t.kind!=='reset'||t.expiresAt<=clock.date())throw new ForbiddenException('Recovery link unavailable.');
       await tx.ticket.delete({where:{hash:t.hash}});await tx.user.update({where:{id:t.userId},data:{passwordHash:h}});await tx.session.deleteMany({where:{userId:t.userId}});await tx.securityEvent.create({data:{userId:t.userId,action:'Password reset'}});
     });return {ok:true};
   }
@@ -267,7 +272,7 @@ export class AdminController{
     });return {ok:true};
   }
   private async consumeInvitation(tx:Tx,hash:string){
-    const now=new Date();
+    const now=clock.date();
     const changed=await tx.ticket.updateMany({where:{hash,acceptedAt:null,revokedAt:null,expiresAt:{gt:now}},data:{acceptedAt:now}});
     if(!changed.count)throw new ForbiddenException('Invitation unavailable.');
   }

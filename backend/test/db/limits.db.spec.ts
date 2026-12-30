@@ -214,13 +214,19 @@ describe('Bounded lists and exports', () => {
       });
       took[format] = Date.now() - started;
       expect([format, res.status, res.headers['x-export-truncated']]).toEqual([format, 200, 'true']);
+      expect(res.headers['content-disposition']).toContain(`-first-10000-rows.${format}"`);
       if (format === 'csv') expect((res.body as Buffer).toString('utf8').trim().split(/\r?\n/)).toHaveLength(10001); // header + 10,000
     }
     expect(Math.max(...Object.values(took))).toBeLessThan(30000);
     process.stdout.write(`10,000-row export: csv ${took.csv} ms, xlsx ${took.xlsx} ms\n`);
+    // A list of exactly the limit is complete, and says nothing else.
+    await db.item.deleteMany({ where: { projectId: w.id, key: 'TC-10001' } });
+    const whole = await get(jar, `projects/${w.id}/exports/cases?format=csv`);
+    expect([whole.status, whole.headers['x-export-truncated'], whole.text.trim().split(/\r?\n/).length]).toEqual([200, undefined, 10001]);
+    expect(whole.headers['content-disposition']).not.toContain('first');
     // Lists come in pages, and a page cannot be made unbounded.
     const page = await get(jar, `projects/${w.id}/records/cases?limit=100`);
-    expect([page.body.total, page.body.items.length]).toEqual([10001, 100]);
+    expect([page.body.total, page.body.items.length]).toEqual([10000, 100]);
     expect((await get(jar, `projects/${w.id}/records/cases?limit=101`)).status).toBe(400);
   }, 120000);
 });

@@ -1,5 +1,6 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
-import { actor, fixture } from '../../fixtures/actors';
+import type { Locator, Page } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
+import { choosePassword, expect, grant, invite, openOrganization, secret, signIn, tab, test } from '../../fixtures/people';
 import { navigate } from '../../fixtures/workspace';
 import { Repository } from '../../pages/records';
 
@@ -14,14 +15,58 @@ async function choose(scope: Page | Locator, label: string, text: RegExp) {
   await select.selectOption((await option.getAttribute('value'))!);
 }
 
-test('E2E-01 / E2E-02 / E2E-03 · a failed candidate is fixed, retested and released by distinct people @p0 @release', async ({ browser, baseURL }, info) => {
-  test.setTimeout(300_000);
+const roleOf: Record<string, string> = { QA: 'QA Engineer', QL: 'QA Lead', DEV: 'Developer', RM: 'Release Manager' };
+
+/** A new organization and project, with every member invited and granted a role on the screens. */
+async function start(visitor: () => Promise<Page>) {
+  const tag = randomUUID().slice(0, 8);
+  const owner = await visitor();
+  await signIn(owner, 'pa@qualitygate.test');
+  await tab(owner, 'Platform operations', 'Organizations');
+  await owner.getByRole('button', { name: 'Create organization', exact: true }).click();
+  const organization = owner.getByRole('dialog', { name: 'Create organization' });
+  await organization.getByLabel('Organization name', { exact: true }).fill('Journey ' + tag);
+  await organization.getByLabel('Short name', { exact: true }).fill('journey-' + tag);
+  await organization.getByRole('button', { name: 'Create organization', exact: true }).click();
+  await expect(organization).toBeHidden();
+  await openOrganization(owner, 'Journey ' + tag);
+
   const pages: Record<string, Page> = {};
-  try {
-    for (const role of ['PM', 'QA', 'QL', 'DEV', 'RM']) {
-      pages[role] = await (await browser.newContext({ baseURL })).newPage();
-      await actor(pages[role], fixture(info, 'blank'), role);
-    }
+  const addresses: Record<string, string> = {};
+  for (const role of ['PM', 'QA', 'QL', 'DEV', 'RM']) {
+    addresses[role] = `${role.toLowerCase()}-${tag}@example.test`;
+    const link = await invite(owner, role + ' fixture', addresses[role]);
+    pages[role] = await visitor();
+    await choosePassword(pages[role], link, secret(), 'Accept invitation');
+    await expect(pages[role].getByRole('status')).toHaveText('Your account is ready. Sign in to continue.');
+  }
+  await tab(owner, 'Members & projects', 'Projects');
+  await owner.getByRole('button', { name: 'Create project', exact: true }).click();
+  const project = owner.getByRole('dialog', { name: 'Create project' });
+  await project.getByLabel('Project name', { exact: true }).fill('Checkout store');
+  await project.getByLabel('Project key', { exact: true }).fill('STORE');
+  // An account counts as a member only after its invitation was accepted.
+  await project.getByLabel('Project Manager', { exact: true }).selectOption({ label: 'PM fixture' });
+  await project.getByRole('button', { name: 'Create project', exact: true }).click();
+  await expect(project).toBeHidden();
+  for (const [role, name] of Object.entries(roleOf)) {
+    await grant(owner, role + ' fixture', name);
+    await expect(owner.getByRole('button', { name: `Remove ${name} from ${role} fixture`, exact: true })).toBeVisible();
+  }
+  for (const [role, page] of Object.entries(pages)) await signIn(page, addresses[role]);
+  await tab(pages.PM, 'Project modules', 'Project settings');
+  const phase = pages.PM.getByRole('form', { name: 'Change project status' });
+  await phase.getByLabel('Next status', { exact: true }).selectOption('Active');
+  await phase.getByLabel('Reason', { exact: true }).fill('The team is complete.');
+  await phase.getByRole('button', { name: 'Change status', exact: true }).click();
+  await expect(phase.getByRole('heading')).toContainText('Active');
+  return { owner, pages };
+}
+
+test('AUT-QG-11-008-V01 / AUT-QG-08-011-V01 / AUT-QG-13-008-V01 / E2E-01 / E2E-02 / E2E-03 · a new organization fixes, retests and releases a failed candidate with distinct people @p0 @release', async ({ visitor }) => {
+  test.setTimeout(420_000);
+  const { owner, pages } = await start(visitor);
+  {
     const { PM, QA, QL, DEV, RM } = pages;
     const repo = (page: Page, view: string) => new Repository(page, view);
     /** Runs one command from a record's dialog, filling its form first. */
@@ -134,7 +179,10 @@ test('E2E-01 / E2E-02 / E2E-03 · a failed candidate is fixed, retested and rele
     await report.getByLabel('Priority', { exact: true }).selectOption('P0');
     await report.getByRole('button', { name: 'Report defect', exact: true }).click();
     await expect(report).toBeHidden();
+    await navigate(QL, 'Releases');
+    await expect(gate(QL, 'PG-04').getByRole('cell').last()).toHaveText('Failed'); // The page has the newest evidence.
     await release(QL, 'Evaluate');
+    await expect(QL.getByText('Evaluated: Blocked').first()).toBeVisible();
     for (const key of ['PG-03', 'PG-04']) await expect(gate(QL, key).getByRole('cell').last()).toHaveText('Failed');
     await expect(QL.getByRole('button', { name: 'Request QA review', exact: true })).toBeDisabled();
     await command(PM, 'Defect tracker', 'Total is wrong', 'Triage');
@@ -156,7 +204,10 @@ test('E2E-01 / E2E-02 / E2E-03 · a failed candidate is fixed, retested and rele
     await command(QA, 'Defect tracker', 'Total is wrong', 'Close');
 
     // E2E-03: sign-off, authorization by someone else, then a recorded deployment.
+    await navigate(QL, 'Releases');
+    await expect(QL.locator('.readiness')).toContainText('Eligible'); // The page has the newest evidence.
     await release(QL, 'Evaluate');
+    await expect(QL.getByText('Evaluated: Eligible').first()).toBeVisible();
     await expect(QL.locator('.readiness')).toContainText('Eligible');
     await release(QL, 'Request QA review');
     await release(QL, 'QA sign-off', 'Checked the Beta evidence.');
@@ -194,7 +245,34 @@ test('E2E-01 / E2E-02 / E2E-03 · a failed candidate is fixed, retested and rele
     await expect(QA.getByText(/^This case is archived\. The slot keeps version \d+/)).toBeVisible();
     await expect(QA.getByText('Pay for one item', { exact: true })).toBeVisible();
     await expect(QA.locator('ol.attempts > li')).toContainText('Failed');
-  } finally {
-    await Promise.all(Object.values(pages).map(page => page.context().close()));
+
+    // E2E-01: every step reached the people it concerns, and nobody else.
+    const inbox = async (page: Page, text: RegExp, count: number) => {
+      await navigate(page, 'Notifications');
+      await expect(page.getByRole('listitem').filter({ hasText: text })).toHaveCount(count);
+    };
+    await inbox(QL, /REQ-\d+ · Submit/, 1);
+    await inbox(QA, /REQ-\d+ · Submit/, 0);
+    await inbox(QA, /Assignment.*SLOT-\d+ · Created/s, 2);
+    await inbox(DEV, /SLOT-\d+/, 0);
+    await inbox(DEV, /Assignment.*BUG-\d+ · Assign/s, 1);
+    await inbox(QA, /Retest.*BUG-\d+/s, 1);
+    await inbox(RM, /Approval.*REL-\d+ · QA sign-off/s, 1);
+    await inbox(DEV, /Approval.*REL-\d+/s, 0);
+
+    // The setup is in the organization audit; the work is in the project audit under each person's name.
+    await tab(owner, 'Members & projects', 'Audit');
+    const setup = owner.getByRole('region', { name: 'Organization audit' }).getByRole('row');
+    for (const [event, times] of [['Organization created', 1], ['Invitation issued', 5], ['Invitation accepted', 5], ['Project created', 1], ['Project roles granted', 4]] as const)
+      await expect(setup.filter({ hasText: event })).toHaveCount(times);
+    await expect(setup.filter({ hasText: 'Project roles granted' }).filter({ hasText: 'QA fixture' })).toHaveCount(1);
+    await navigate(PM, 'Audit history');
+    const work = PM.getByRole('region', { name: 'Audit history' }).getByRole('row');
+    for (const [action, key, name] of [['approve', 'REQ-', 'QL fixture'], ['record', 'SLOT-', 'QA fixture'], ['fix', 'BUG-', 'DEV fixture'], ['authorize', 'REL-', 'RM fixture'], ['deploy', 'REL-', 'RM fixture']]) {
+      await PM.getByRole('textbox', { name: 'Search by record key' }).fill(key);
+      await PM.getByRole('textbox', { name: 'Filter by action' }).fill(action);
+      await expect(work.nth(1)).toContainText(name);
+      await expect(work.nth(1)).toContainText(key);
+    }
   }
 });

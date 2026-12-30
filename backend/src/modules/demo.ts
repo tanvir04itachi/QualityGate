@@ -1,4 +1,5 @@
 import { Db } from '../common/db';
+import { clock } from '../common/clock';
 
 /**
  * DEMO-05: opportunistic, bounded removal of expired demo workspaces. Correctness never
@@ -7,7 +8,7 @@ import { Db } from '../common/db';
  */
 export async function cleanupExpiredDemos(db: Db, limit = 3, graceMinutes = 60) {
   const expired = await db.organization.findMany({
-    where: { demoExpiresAt: { lt: new Date(Date.now() - graceMinutes * 60000) } },
+    where: { demoExpiresAt: { lt: new Date(clock.now() - graceMinutes * 60000) } },
     select: { id: true },
     orderBy: { demoExpiresAt: 'asc' },
     take: limit,

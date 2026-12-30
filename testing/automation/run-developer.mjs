@@ -4,6 +4,7 @@ import { createServer, request } from 'node:http';
 import { mkdir, readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
 import { once } from 'node:events';
 import { parseEnv } from 'node:util';
 
@@ -34,6 +35,10 @@ const env = {
   EMAIL_ENABLED: 'false',
   ATTACHMENTS_DIR: resolve(output, 'attachments'),
   DEMO_MAX_ACTIVE: '500',
+  // The documented limits, whatever the local settings are.
+  REPORT_MAX_BYTES: '2097152',
+  REPORT_MAX_RESULTS: '5000',
+  EXPORT_MAX_ROWS: '120',
   DEMO_DAILY_PER_CLIENT: '1000',
   QG_QA_PASSWORD: randomBytes(24).toString('base64url'),
   QG_BROWSER_FIXTURES: resolve(output, 'fixtures.json'),
@@ -67,12 +72,18 @@ const apiPort = await freePort();
 const uiPort = await freePort();
 const api = new URL('http://127.0.0.1:' + apiPort);
 const ui = new URL('http://127.0.0.1:' + uiPort);
-const proxy = createServer((incoming, outgoing) => {
+/** The clean installation has no owner yet and low limits. It shares the web server and has its own API and database. */
+const clean = !process.env.QG_FIXTURE_SET || process.env.QG_FIXTURE_SET.split(',').includes('clean');
+const cleanPort = clean ? await freePort() : 0;
+const cleanApi = new URL('http://127.0.0.1:' + cleanPort);
+const cleanDatabase = new URL(database);
+cleanDatabase.pathname = '/qg_browser_' + tag + '_clean_test';
+const gateway = service => createServer((incoming, outgoing) => {
   if (!incoming.url?.startsWith('/') || incoming.url.startsWith('//')) {
     outgoing.writeHead(400).end();
     return;
   }
-  const target = incoming.url.startsWith('/api/v1/') ? api : ui;
+  const target = incoming.url.startsWith('/api/v1/') ? service : ui;
   const upstream = request(target, { path: incoming.url, method: incoming.method, headers: { ...incoming.headers, host: target.host } }, response => {
     outgoing.writeHead(response.statusCode, response.headers);
     response.pipe(outgoing);
@@ -83,12 +94,29 @@ const proxy = createServer((incoming, outgoing) => {
   });
   incoming.pipe(upstream);
 });
+const proxy = gateway(api);
+const cleanProxy = gateway(cleanApi);
 const address = 'http://127.0.0.1:' + await port(proxy);
-const runtime = { APP_ORIGIN: address, PORT: String(apiPort), HOST: '127.0.0.1', QG_BASE_URL: address };
+const cleanAddress = clean ? 'http://127.0.0.1:' + await port(cleanProxy) : '';
+const runtime = { APP_ORIGIN: address, PORT: String(apiPort), HOST: '127.0.0.1', QG_BASE_URL: address, ...(clean ? { QG_CLEAN_URL: cleanAddress } : {}) };
 function cleanup() {
   for (const child of children) child.kill();
-  proxy.closeAllConnections();
-  proxy.close();
+  for (const server of [proxy, cleanProxy]) {
+    server.closeAllConnections();
+    server.close();
+  }
+}
+/** Both databases were created by this run; the report and traces are what is kept. */
+async function dropDatabases() {
+  const { PrismaClient } = createRequire(resolve(backend, 'package.json'))('@prisma/client');
+  const maintenance = new URL(database);
+  maintenance.pathname = '/postgres';
+  const db = new PrismaClient({ datasourceUrl: maintenance.href });
+  try {
+    for (const url of [database, cleanDatabase]) await db.$executeRawUnsafe(`DROP DATABASE IF EXISTS "${url.pathname.slice(1)}" WITH (FORCE)`);
+  } finally {
+    await db.$disconnect();
+  }
 }
 function interrupt() {
   process.exitCode = 130;
@@ -103,10 +131,16 @@ try {
   const server = processWith(['dist/main.js'], backend, runtime, ['ignore', 'ignore', 'inherit']);
   const web = processWith(['node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', String(uiPort)], frontend,
     { API_ORIGIN: api.href.replace(/\/$/, '') }, ['ignore', 'ignore', 'inherit']);
+  let cleanServer;
+  if (clean) {
+    const low = { ...runtime, DATABASE_URL: cleanDatabase.href, PORT: String(cleanPort), APP_ORIGIN: cleanAddress, LOGIN_ACCOUNT_LIMIT: '3', DEMO_MAX_ACTIVE: '1' };
+    await run(['node_modules/prisma/build/index.js', 'migrate', 'deploy'], backend, low);
+    cleanServer = processWith(['dist/main.js'], backend, low, ['ignore', 'ignore', 'inherit']);
+  }
   let ready = false;
   for (let attempt = 0; attempt < 300 && !ready; attempt++) {
-    if (server.exitCode !== null || web.exitCode !== null) throw new Error('An isolated server stopped during startup.');
-    ready = (await Promise.all(['/api/v1/health/ready', '/'].map(p => fetch(address + p).then(res => res.ok, () => false)))).every(Boolean);
+    if (server.exitCode !== null || web.exitCode !== null || (cleanServer && cleanServer.exitCode !== null)) throw new Error('An isolated server stopped during startup.');
+    ready = (await Promise.all([address + '/api/v1/health/ready', address + '/', ...(clean ? [cleanAddress + '/api/v1/health/ready'] : [])].map(p => fetch(p).then(res => res.ok, () => false)))).every(Boolean);
     if (!ready) await new Promise(resolve => setTimeout(resolve, 200));
   }
   if (!ready) throw new Error('The isolated API did not become ready.');
@@ -115,4 +149,5 @@ try {
   process.removeListener('SIGINT', interrupt);
   process.removeListener('SIGTERM', interrupt);
   cleanup();
+  await dropDatabases().catch(error => console.error('The run databases were not removed: ' + error.message));
 }

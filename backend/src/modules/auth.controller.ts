@@ -11,6 +11,7 @@ import { ActorRequest, SessionGuard } from '../common/guard';
 import { email,parse,password,title } from '../common/validation';
 import { demoRoles,seedWorkspace } from './workspaces/seed';
 import { cleanupExpiredDemos } from './demo';
+import { clock } from '../common/clock';
 const token=()=>randomBytes(32).toString('hex');
 export const digest=(s:string)=>createHash('sha256').update(s).digest('hex');
 const REUSE_GRACE_MS=10000;
@@ -21,7 +22,7 @@ export class AuthController {
   constructor(private readonly db:Db,private readonly jwt:JwtService){}
   async issue(tx:Tx,userId:string,familyId?:string){
     const refresh=token(),csrf=token();
-    const session=await tx.session.create({data:{userId,familyId,refreshHash:digest(refresh),csrf,expiresAt:new Date(Date.now()+config().REFRESH_TTL_DAYS*86400000)}});
+    const session=await tx.session.create({data:{userId,familyId,refreshHash:digest(refresh),csrf,expiresAt:new Date(clock.now()+config().REFRESH_TTL_DAYS*86400000)}});
     return {sid:session.id,refresh,csrf};
   }
   attach(res:Response,s:{sid:string,refresh:string,csrf:string}){
@@ -51,7 +52,7 @@ export class AuthController {
     if(u.mfaEnabled){
       // FR-01-09: a second factor is required; no session is issued yet.
       const challenge=token();
-      await this.db.$transaction([this.db.ticket.deleteMany({where:{userId:u.id,kind:'mfa'}}),this.db.ticket.create({data:{hash:digest(challenge),kind:'mfa',userId:u.id,expiresAt:new Date(Date.now()+300000)}})]);
+      await this.db.$transaction([this.db.ticket.deleteMany({where:{userId:u.id,kind:'mfa'}}),this.db.ticket.create({data:{hash:digest(challenge),kind:'mfa',userId:u.id,expiresAt:new Date(clock.now()+300000)}})]);
       return {mfaRequired:true,challenge};
     }
     this.attach(res,await this.issue(this.db,u.id)); return {ok:true};
@@ -64,16 +65,16 @@ export class AuthController {
         // NFR-03: a credential that was already rotated is being replayed. A short grace period separates
         // two tabs refreshing together from reuse; after it, the whole session family is revoked.
         const used=await tx.usedRefresh.findUnique({where:{hash:refreshHash}});
-        if(used&&used.usedAt.getTime()<Date.now()-REUSE_GRACE_MS){
+        if(used&&used.usedAt.getTime()<clock.now()-REUSE_GRACE_MS){
           const revoked=await tx.session.deleteMany({where:{familyId:used.familyId}});
           if(revoked.count)await tx.securityEvent.create({data:{userId:used.userId,action:'Refresh credential reuse detected',detail:{sessionsRevoked:revoked.count}}});
         }
         return null;
       }
-      if( !row.user.active || row.expiresAt<=new Date() || req.get('x-csrf-token')!==row.csrf)throw new UnauthorizedException();
+      if( !row.user.active || row.expiresAt<=clock.date() || req.get('x-csrf-token')!==row.csrf)throw new UnauthorizedException();
       const deleted=await tx.session.deleteMany({where:{id:row.id}});
       if(!deleted.count)throw new UnauthorizedException();
-      await tx.usedRefresh.deleteMany({where:{userId:row.userId,expiresAt:{lt:new Date()}}});
+      await tx.usedRefresh.deleteMany({where:{userId:row.userId,expiresAt:{lt:clock.date()}}});
       await tx.usedRefresh.create({data:{hash:refreshHash,familyId:row.familyId,userId:row.userId,expiresAt:row.expiresAt}});
       return this.issue(tx,row.userId,row.familyId);
     });
@@ -90,12 +91,12 @@ export class AuthController {
     const s=await this.db.$transaction(async tx=>{
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(89002)`;
       const cfg=config();
-      if(await tx.organization.count({where:{demoExpiresAt:{gt:new Date()}}})>=cfg.DEMO_MAX_ACTIVE)throw new ConflictException('Demo capacity reached. Try again later.');
-      const day=new Date().toISOString().slice(0,10);
+      if(await tx.organization.count({where:{demoExpiresAt:{gt:clock.date()}}})>=cfg.DEMO_MAX_ACTIVE)throw new ConflictException('Demo capacity reached. Try again later.');
+      const day=clock.date().toISOString().slice(0,10);
       const bucket=createHmac('sha256',process.env.JWT_SECRET!).update(day+'|'+req.ip).digest('hex');
       const quota=await tx.demoQuota.upsert({where:{bucket},create:{bucket,count:1,date:new Date(day)},update:{count:{increment:1}}});
       if(quota.count>cfg.DEMO_DAILY_PER_CLIENT)throw new HttpException('Daily demo limit reached. Try again tomorrow.',429);
-      await tx.demoQuota.deleteMany({where:{date:{lt:new Date(Date.now()-2*86400000)}}});
+      await tx.demoQuota.deleteMany({where:{date:{lt:new Date(clock.now()-2*86400000)}}});
       const seed=await seedWorkspace(tx,true,undefined,cfg.DEMO_TTL_MINUTES);
       return this.issue(tx,seed.actors[role]);
     },{timeout:30000}); this.attach(res,s);
@@ -106,10 +107,10 @@ export class AuthController {
     parse(z.strictObject({confirm:z.literal(true)}),raw);
     const s=await this.db.$transaction(async tx=>{
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(89002)`;
-      const org=await tx.organization.findFirst({where:{...accessible(req.actor.id),demoExpiresAt:{gt:new Date()}}});
+      const org=await tx.organization.findFirst({where:{...accessible(req.actor.id),demoExpiresAt:{gt:clock.date()}}});
       if(!org)throw new ForbiddenException();
       const grant=await tx.grant.findFirstOrThrow({where:{userId:req.actor.id,project:{orgId:org.id}}});
-      await tx.organization.update({where:{id:org.id},data:{active:false,demoExpiresAt:new Date()}});
+      await tx.organization.update({where:{id:org.id},data:{active:false,demoExpiresAt:clock.date()}});
       await tx.session.deleteMany({where:{user:{memberships:{some:{orgId:org.id}}}}});
       const next=await seedWorkspace(tx,true);await tx.organization.update({where:{id:next.org.id},data:{demoExpiresAt:org.demoExpiresAt}});
       return this.issue(tx,next.actors[grant.role]);
@@ -118,7 +119,7 @@ export class AuthController {
   @Post('demo/role') @UseGuards(SessionGuard) async changeRole(@Req() req:ActorRequest,@Body() raw:unknown,@Res({passthrough:true}) res:Response){
     const {role}=parse(z.strictObject({role:z.enum(demoRoles)}),raw);
     const s=await this.db.$transaction(async tx=>{
-      const org=await tx.organization.findFirst({where:{...accessible(req.actor.id),demoExpiresAt:{gt:new Date()}}});
+      const org=await tx.organization.findFirst({where:{...accessible(req.actor.id),demoExpiresAt:{gt:clock.date()}}});
       if(!org)throw new ForbiddenException();
       const grant=await tx.grant.findFirstOrThrow({where:{role,project:{orgId:org.id},user:{memberships:{some:{orgId:org.id,active:true}}}}});
       // Renewed by a parallel request since the guard ran: the client repeats this with the current session.

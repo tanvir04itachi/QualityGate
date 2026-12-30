@@ -12,6 +12,7 @@ import { parse, uuid } from '../common/validation';
 import { config } from '../config/env';
 import { AuthController } from './auth.controller';
 import { categories, criticalCategories } from './notifications';
+import { clock } from '../common/clock';
 
 type Sealed = { secret: string; lastStep: number };
 const factor = z.strictObject({ code: z.string().regex(/^\d{6}$/).optional(), recoveryCode: z.string().regex(/^[0-9a-f]{10}$/).optional() });
@@ -63,7 +64,7 @@ export class SecurityController {
   async completeLogin(@Body() raw: unknown, @Res({ passthrough: true }) res: Response) {
     const v = parse(factor.extend({ challenge: z.string().length(64) }), raw);
     const ticket = await this.db.ticket.findUnique({ where: { hash: sha256(v.challenge) }, include: { user: true } });
-    if (!ticket || ticket.kind !== 'mfa' || ticket.expiresAt <= new Date() || !ticket.user.active) throw new UnauthorizedException('Sign-in challenge expired. Sign in again.');
+    if (!ticket || ticket.kind !== 'mfa' || ticket.expiresAt <= clock.date() || !ticket.user.active) throw new UnauthorizedException('Sign-in challenge expired. Sign in again.');
     if (!(await this.secondFactor(ticket.userId, v))) throw new UnauthorizedException('Invalid verification code.');
     const session = await this.db.$transaction(async tx => {
       const removed = await tx.ticket.deleteMany({ where: { hash: ticket.hash } });
@@ -141,7 +142,7 @@ export class SecurityController {
     const value = token();
     await this.db.$transaction([
       this.db.ticket.deleteMany({ where: { userId: user.id, kind: 'verify-email' } }),
-      this.db.ticket.create({ data: { hash: sha256(value), kind: 'verify-email', userId: user.id, expiresAt: new Date(Date.now() + 86400000) } }),
+      this.db.ticket.create({ data: { hash: sha256(value), kind: 'verify-email', userId: user.id, expiresAt: new Date(clock.now() + 86400000) } }),
     ]);
     const cfg = config();
     if (cfg.EMAIL_ENABLED) {
@@ -164,9 +165,9 @@ export class SecurityController {
     const { token: value } = parse(z.strictObject({ token: z.string().length(64) }), raw);
     await this.db.$transaction(async tx => {
       const t = await tx.ticket.findUnique({ where: { hash: sha256(value) } });
-      if (!t || t.kind !== 'verify-email' || t.expiresAt <= new Date()) throw new ForbiddenException('Verification link unavailable.');
+      if (!t || t.kind !== 'verify-email' || t.expiresAt <= clock.date()) throw new ForbiddenException('Verification link unavailable.');
       await tx.ticket.delete({ where: { hash: t.hash } });
-      await tx.user.update({ where: { id: t.userId }, data: { emailVerifiedAt: new Date() } });
+      await tx.user.update({ where: { id: t.userId }, data: { emailVerifiedAt: clock.date() } });
       await tx.securityEvent.create({ data: { userId: t.userId, action: 'Email verified' } });
     });
     return { ok: true };
@@ -201,7 +202,7 @@ export class SecurityController {
   @Get('me/sessions')
   @UseGuards(SessionGuard)
   async sessions(@Req() req: ActorRequest) {
-    const rows = await this.db.session.findMany({ where: { userId: req.actor.id, expiresAt: { gt: new Date() } }, select: { id: true, expiresAt: true }, orderBy: { expiresAt: 'desc' } });
+    const rows = await this.db.session.findMany({ where: { userId: req.actor.id, expiresAt: { gt: clock.date() } }, select: { id: true, expiresAt: true }, orderBy: { expiresAt: 'desc' } });
     return rows.map(s => ({ ...s, current: s.id === req.sid }));
   }
 
