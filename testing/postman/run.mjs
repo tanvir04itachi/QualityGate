@@ -83,6 +83,16 @@ function newman(file, environment) {
   });
 }
 
+/** API routes from the OpenAPI contract that no collection calls. */
+function uncalled() {
+  const calls = [];
+  const collect = items => { for (const i of items) if (i.item) collect(i.item); else calls.push(`${i.request.method} /${i.request.url.path.join('/')}`); };
+  for (const f of files) collect(JSON.parse(readFileSync(join(here, 'collections', f), 'utf8')).item);
+  const { paths } = JSON.parse(readFileSync(join(root, 'docs/api/openapi.json'), 'utf8'));
+  return Object.entries(paths).flatMap(([path, methods]) => Object.keys(methods).map(m => `${m.toUpperCase()} ${path.replace(/^\/api\/v1/, '')}`))
+    .filter(route => !calls.some(call => new RegExp('^' + route.replace(/\{[^}]+\}/g, '[^/]+') + '$').test(call)));
+}
+
 const started = Date.now();
 try {
   let base = external, password = '';
@@ -102,6 +112,8 @@ try {
     for (const f of r.failures) console.log('        ' + f);
     failed += r.failures.length;
   }
+  // Only a run of every module can say that a route is missing.
+  if (!args.length) for (const route of uncalled()) { console.log('FAIL  No request calls ' + route); failed++; }
   const sum = k => results.reduce((n, r) => n + r[k], 0);
   console.log(`\n${results.length} modules, ${sum('requests')} requests, ${sum('checks')} checks, ${failed} failed, ${Math.round((Date.now() - started) / 1000)} s`);
   process.exitCode = failed ? 1 : 0;

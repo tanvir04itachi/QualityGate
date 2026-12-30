@@ -1,13 +1,13 @@
 # Postman API tests
 
-One collection per module, in `collections/`. Each collection prepares its own data, so you can run any module on its own. Together they call every route of the API, with checks for correct results and for refused requests.
+One collection per module, in `collections/`. Each collection prepares its own data, so you can run any module on its own. Together they call every route of the API, with checks for correct results and for refused requests. A run of every module fails if a route in `docs/api/openapi.json` has no request.
 
 | Collection | Covers |
 | --- | --- |
 | 01 Health | Availability and security headers |
 | 02 Authentication | Sign-in, demo sessions, role switching, renewal, sign-out |
 | 03 Account security | Email verification, two-step sign-in, sessions, password |
-| 04 Organization and members | Invitations, roles, administrators, auditors, recovery |
+| 04 Organization and members | Invitations, roles, administrators, handing over a defect, auditors, recovery |
 | 05 Platform administration | Organizations, accounts, demo cleanup |
 | 06 Projects and modules | Settings, modules, milestones, project states, portfolio |
 | 07 Requirements | Lifecycle, idempotency, revisions, dependencies |

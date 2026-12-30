@@ -1361,6 +1361,56 @@
           "response": []
         },
         {
+          "name": "Record that it was removed",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('The latest record for UAT is Removed', () => pm.expect(body.data.deployments.filter(x => x.environmentId === pm.collectionVariables.get('envId')).pop().status).to.eql('Removed'));",
+                  "pm.collectionVariables.set('buildRev', body.revision);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/projects/{{projectId}}/records/builds/{{buildId}}/commands",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "projects",
+                "{{projectId}}",
+                "records",
+                "builds",
+                "{{buildId}}",
+                "commands"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"remove\",\n  \"revision\": {{buildRev}},\n  \"environmentId\": \"{{envId}}\",\n  \"notes\": \"Server is needed elsewhere.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
           "name": "Retire the build",
           "event": [
             {

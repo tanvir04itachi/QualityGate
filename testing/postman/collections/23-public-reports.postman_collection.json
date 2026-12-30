@@ -2341,6 +2341,38 @@
             }
           },
           "response": []
+        },
+        {
+          "name": "List the published reports",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('The report is listed and active', () => pm.expect(body.items.find(s => s.publicKey === pm.collectionVariables.get('publicKey')).revoked).to.eql(false));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/projects/{{projectId}}/public-snapshots",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "projects",
+                "{{projectId}}",
+                "public-snapshots"
+              ]
+            }
+          },
+          "response": []
         }
       ]
     },
@@ -2560,6 +2592,38 @@
                 "public-snapshots",
                 "{{publicKey}}",
                 "revoke"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "The list shows it as revoked",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('The report is marked revoked', () => pm.expect(body.items.find(s => s.publicKey === pm.collectionVariables.get('publicKey')).revoked).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/projects/{{projectId}}/public-snapshots",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "projects",
+                "{{projectId}}",
+                "public-snapshots"
               ]
             }
           },
