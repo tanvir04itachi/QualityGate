@@ -46,7 +46,7 @@ function Profile({ me, updated }: Props) {
     <form className="panel cardForm" onSubmit={submit} aria-label="Profile">
       <h2 className="flat">Profile</h2>
       <Field label="Display name">{a => <input {...a} name="name" defaultValue={me.name} required maxLength={160} />}</Field>
-      <Field label="Time zone" hint="Dates and times are shown in this zone.">{a => <select {...a} name="timezone" defaultValue={timezone || ''}>{!timezone && <option value="">Same as this browser</option>}{[...new Set(['UTC', ...zones(), ...(timezone ? [timezone] : [])])].map(z => <option key={z}>{z}</option>)}</select>}</Field>
+      <Field label="Time zone" hint="Dates and times are shown in this zone. Until you choose one, each project uses its own.">{a => <select {...a} name="timezone" defaultValue={timezone || ''}>{!timezone && <option value="">Same as the project</option>}{[...new Set(['UTC', ...zones(), ...(timezone ? [timezone] : [])])].map(z => <option key={z}>{z}</option>)}</select>}</Field>
       {error && <p role="alert">{error}</p>}
       <div className="actionRow"><button className="primary" disabled={busy}>Save profile</button></div>
     </form>

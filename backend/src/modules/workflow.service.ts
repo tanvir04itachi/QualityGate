@@ -319,6 +319,17 @@ export class WorkflowService {
       for (const field of ['reference', 'commit'] as const)
         if (data[field]) check(!(await c.tx.item.count({ where: { projectId: c.projectId, kind, data: { path: [field], equals: data[field] } } })), 'This build ' + field + ' is already registered.');
     }
+    if (kind === 'releases' && data.requirements) {
+      // FR-11-01: the planned scope names exact approved revisions. The baseline freezes the scope that is assessed.
+      const planned = [];
+      for (const id of new Set<string>(data.requirements)) {
+        const r = await find(c, id, 'requirements');
+        check(r.state === 'Approved', 'Release scope must contain only approved requirements.');
+        planned.push({ id, revision: r.revision });
+      }
+      if (planned.length) data.requirements = planned;
+      else delete data.requirements;
+    }
     if (kind === 'releases' && data.version) {
       check(!(await c.tx.item.count({ where: { projectId: c.projectId, kind, data: { path: ['version'], equals: data.version } } })), 'Release version already exists in this project.');
     }

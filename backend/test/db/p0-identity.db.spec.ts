@@ -330,6 +330,34 @@ describe('Membership', () => {
     expect((await get(owner, `projects/${w.id}/records/cases/${made.body.id}`)).body.authorId).toBe(w.people.QA);
   });
 
+  it('KL-08 / FR-13-07 a former member keeps their name in this project’s history and nowhere else', async () => {
+    const { w, owner, org } = await workspace();
+    const foreign = await workspace();
+    const qa = await signIn(w.people.QA);
+    const reader = await signIn(w.people.QL);
+    const name = (jar: Jar, project: string, id: string) => get(jar, `projects/${project}/people/${id}`);
+    expect((await post(qa, `projects/${w.id}/records/cases`, { title: 'By QA', data: { steps: 's', expected: 'e' } })).status).toBe(201);
+    // Someone who was only assigned work never appears as the author of an event.
+    const assigned = await db.user.create({ data: { name: 'Assigned only', email: mail() } });
+    const uninvolved = await db.user.create({ data: { name: 'Uninvolved', email: mail(), memberships: { create: { orgId: w.orgId } } } });
+    await w.item('slots', 'SLOT', 'Not Run', { assigneeId: assigned.id });
+    // An identifier typed into free text is not history.
+    await w.item('defects', 'BUG', 'New', { notes: uninvolved.id });
+    expect(await status(post(owner, org + '/members/status', { userId: w.people.QA, active: false }))).toBe(201);
+
+    expect((await get(reader, `projects/${w.id}/directory`)).body.map((m: { userId: string }) => m.userId)).not.toContain(w.people.QA);
+    expect((await name(reader, w.id, w.people.QA)).body).toEqual({ userId: w.people.QA, name: 'QA fixture' });
+    expect((await name(reader, w.id, assigned.id)).body).toEqual({ userId: assigned.id, name: 'Assigned only' });
+    for (const id of [uninvolved.id, foreign.w.people.QL, randomUUID()]) expect(await status(name(reader, w.id, id))).toBe(404);
+    expect(await status(name(reader, w.id, 'someone'))).toBe(400);
+    expect(await status(name(reader, foreign.w.id, foreign.w.people.QL))).toBe(404);
+    expect(await status(name(await signIn(w.people.QA), w.id, w.people.QA))).toBe(404);
+    expect(await status(name({}, w.id, w.people.QA))).toBe(401);
+    // The name is for display: a former member still cannot be given work.
+    const refused = await post(owner, `projects/${w.id}/records/requirements`, { title: 'R', data: { acceptance: 'x', ownerId: w.people.QA } });
+    expect([refused.status, refused.body.message]).toEqual([409, expect.stringMatching(/active eligible/)]);
+  });
+
   it('FR-02-08 a template holds project roles only, and never permits a self-approval', async () => {
     const { w, owner, org } = await workspace();
     const foreign = await workspace();

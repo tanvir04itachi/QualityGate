@@ -110,6 +110,7 @@ function Trends({ project }: { project: string }) {
   if (!data) return <Loading rows={6} />;
   return (
     <div className="stack">
+      <p className="muted">{data.period.from ? `All recorded work, ${when(data.period.from)} to ${when(data.period.to)}.` : 'No test cycle, slot or defect is recorded yet.'}</p>
       <div className="metrics three flush">
         <Metric label="Defect reopen rate" ratio={data.reopenRate} note={data.reopenRate.smallSample ? `${data.reopenRate.numerator} of ${data.reopenRate.denominator}, too few to judge` : undefined} />
         <Metric label="Regression pass rate" ratio={data.regression.passRate} />
@@ -119,8 +120,8 @@ function Trends({ project }: { project: string }) {
       <div className="panel" role="region" aria-label="Cycle trend" tabIndex={0}>
         {!data.cycles.length ? <Empty title="No cycle has started yet." /> : (
           <table>
-            <thead><tr><th>Cycle</th><th>Status</th><th>Completion</th><th>Pass rate</th></tr></thead>
-            <tbody>{data.cycles.map((c: any) => <tr key={c.id}><td><small>{c.key} · {c.type}</small>{c.title}</td><td><Badge text={c.state} /></td><td><Share ratio={c.completion} className="fill-in-progress" /></td><td><Share ratio={c.passRate} className="fill-passed" /></td></tr>)}</tbody>
+            <thead><tr><th>Cycle</th><th>Created</th><th>Status</th><th>Completion</th><th>Pass rate</th></tr></thead>
+            <tbody>{data.cycles.map((c: any) => <tr key={c.id}><td><small>{c.key} · {c.type}</small>{c.title}</td><td>{when(c.createdAt)}</td><td><Badge text={c.state} /></td><td><Share ratio={c.completion} className="fill-in-progress" /></td><td><Share ratio={c.passRate} className="fill-passed" /></td></tr>)}</tbody>
           </table>
         )}
       </div>
@@ -138,7 +139,7 @@ function Workload({ project }: { project: string }) {
       {!data.length ? <Empty title="Nothing is assigned yet." /> : (
         <table>
           <thead><tr><th>Member</th><th>Open test slots</th><th>Finished test slots</th><th>Unresolved defects</th></tr></thead>
-          <tbody>{[...data].sort((a, b) => b.openSlots + b.openDefects - a.openSlots - a.openDefects).map(r => <tr key={r.userId}><td>{r.name}</td><td>{r.openSlots}</td><td>{r.completedSlots}</td><td>{r.openDefects}</td></tr>)}</tbody>
+          <tbody>{[...data].sort((a, b) => b.openSlots + b.openDefects - a.openSlots - a.openDefects).map(r => <tr key={r.userId}><td>{r.name}{r.former && <small>No longer a member. Reassign open work.</small>}</td><td>{r.openSlots}</td><td>{r.completedSlots}</td><td>{r.openDefects}</td></tr>)}</tbody>
         </table>
       )}
     </div>

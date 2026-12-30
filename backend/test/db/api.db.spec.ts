@@ -89,14 +89,14 @@ describe('AT-02 cross-tenant reads over HTTP', () => {
     const fill = (path: string, project: string, x: typeof a, kind = 'defects') =>
       path
         .replace('{orgId}', x.w.orgId).replace('{projectId}', project).replace('{kind}', kind).replace('{id}', x.ids[kind]).replace('{releaseId}', x.ids.releases).replace('{cycleId}', x.ids.cycles)
-        .replace('{planId}', x.ids.plans).replace('{caseId}', x.ids.cases).replace('{evaluationId}', x.evaluation).replace('{attachmentId}', x.file).replace('{dataset}', 'defects') + query(path, x);
+        .replace('{planId}', x.ids.plans).replace('{caseId}', x.ids.cases).replace('{evaluationId}', x.evaluation).replace('{attachmentId}', x.file).replace('{userId}', x.w.people.QA).replace('{dataset}', 'defects') + query(path, x);
     for (const path of routes) {
       const direct = await get(jar, fill(path, b.w.id, b));
       expect([path, direct.status]).toEqual([path, 404]);
       // Own project with the other tenant's record ids: refused, or answered without foreign content.
       const mixed = await get(jar, fill(path, a.w.id, b));
       expect([path, JSON.stringify(mixed.body) + (mixed.text ?? '')]).not.toEqual([path, expect.stringContaining('SECRET-' + b.w.id)]);
-      if (/\{(id|releaseId|cycleId|planId|caseId|evaluationId|attachmentId)\}/.test(path) && !path.endsWith('evaluations')) expect([path, mixed.status < 400]).toEqual([path, false]);
+      if (/\{(id|releaseId|cycleId|planId|caseId|evaluationId|attachmentId|userId)\}/.test(path) && !path.endsWith('evaluations')) expect([path, mixed.status < 400]).toEqual([path, false]);
     }
     for (const kind of Object.keys(b.ids)) expect((await get(jar, `projects/${a.w.id}/records/${kind}/${b.ids[kind]}`)).status).toBe(404);
     const search = await get(jar, `projects/${a.w.id}/records/cases?q=SECRET-${b.w.id}`);

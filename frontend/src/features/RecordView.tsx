@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { OpenRecord, OwnerKind, Person, RecordLink } from '../components/Reference';
+import { OpenRecord, OwnerKind, Person, RecordLink, usePersonName } from '../components/Reference';
 import { Distribution, ErrorState, Loading, percent } from '../components/States';
 import { Badge } from '../components/Status';
 import { useApi } from '../services/query';
@@ -186,8 +186,7 @@ function CycleProgress({ project, id, go }: { project: string; id: string; go: G
 }
 /** Options hold plain text, so the name is resolved here instead of through a component. */
 export function PersonOption({ project, id }: { project: string; id: string }) {
-  const { data } = useApi<{ userId: string; user: { name: string } }[]>(`projects/${project}/directory`, 60000);
-  return <option value={id}>{data?.find(m => m.userId === id)?.user.name ?? 'Former member'}</option>;
+  return <option value={id}>{usePersonName(project, id)}</option>;
 }
 
 function Deployments({ project, build }: { project: string; build: RecordItem }) {

@@ -221,10 +221,17 @@ export class InsightsController {
     const [slots, defects, grants] = await Promise.all([
       this.db.item.findMany({ where: { projectId: p, kind: 'slots' }, select: { state: true, data: true } }),
       this.db.item.findMany({ where: { projectId: p, kind: 'defects' } }),
-      this.db.grant.findMany({ where: { projectId: p }, select: { userId: true, role: true, user: { select: { name: true } } } }),
+      this.db.grant.findMany({
+        where: { projectId: p, user: { active: true, memberships: { some: { active: true, org: { projects: { some: { id: p } } } } } } },
+        select: { userId: true, user: { select: { name: true } } },
+      }),
     ]);
     const people = new Map<string, Fields>();
-    for (const g of grants) people.set(g.userId, { userId: g.userId, name: g.user.name, openSlots: 0, completedSlots: 0, openDefects: 0 });
+    for (const g of grants) people.set(g.userId, { userId: g.userId, name: g.user.name, former: false, openSlots: 0, completedSlots: 0, openDefects: 0 });
+    // Work left with someone who has gone still needs a new owner, so it is counted under their name.
+    const holders = [...slots, ...defects].map(x => (x.data as Fields).assigneeId as string | undefined).filter((id): id is string => !!id && !people.has(id));
+    const gone = await this.db.user.findMany({ where: { id: { in: [...new Set(holders)] } }, select: { id: true, name: true } });
+    for (const u of gone) people.set(u.id, { userId: u.id, name: u.name, former: true, openSlots: 0, completedSlots: 0, openDefects: 0 });
     for (const s of slots) {
       const row = people.get((s.data as Fields).assigneeId);
       if (row) row[['Not Run', 'In Progress'].includes(s.state) ? 'openSlots' : 'completedSlots']++;
@@ -245,7 +252,11 @@ export class InsightsController {
     const resolvedOnce = defects.filter(d => ['Verified', 'Closed', 'Reopened'].includes(d.state) || fields(d).reopenCount);
     const reopened = defects.filter(d => (fields(d).reopenCount || 0) > 0);
     const releases = await this.db.item.findMany({ where: { projectId: p, kind: 'releases' }, select: { id: true, key: true, state: true } });
+    const times = [...cycles, ...slots, ...defects].map(x => x.createdAt.getTime());
+    const from = times.reduce((a, b) => Math.min(a, b), Infinity);
     return {
+      // All recorded work is included, from the first cycle, slot or defect until now.
+      period: times.length ? { from: new Date(from), to: new Date() } : { from: null, to: null },
       definitions: {
         completion: 'Accounted slots (Passed, Failed, Blocked, approved optional Skipped) / all slots in the cycle.',
         passRate: 'Passed / (all slots − approved optional Skipped). N/A when the denominator is zero.',

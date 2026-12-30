@@ -23,7 +23,7 @@ export const createFields:Record<string,string[]>={
  cycles:['type','planId','buildId','environmentId','notes'],slots:['caseId','cycleId','assigneeId','dataset','category','mandatory'],
  defects:['notes','severity','priority','buildId','environmentId','moduleId','preconditions','steps','expected','actual','requirementId','releaseId','rootCause'],
  policies:['completion','passRate','design','high','smoke','regression','automation','blockingGroup','advisoryGroup','notes'],
- releases:['version','targetDate','ownerId','notes'],comments:['targetId','notes','mentions'],delegations:['role','delegateId','expiresAt','notes'],
+ releases:['version','targetDate','ownerId','requirements','notes'],comments:['targetId','notes','mentions'],delegations:['role','delegateId','expiresAt','notes'],
  automation:['externalId','provider','suite','commit','buildId','environmentId','results'],mappings:['externalName','provider','caseId','notes']};
 /** Creating these records always needs a written reason or description. */
 export const notesRequired=['defects','comments','delegations'];

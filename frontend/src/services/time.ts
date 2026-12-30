@@ -1,6 +1,6 @@
 let zone: string | undefined;
 
-/** Times are stored in UTC and shown in the person's chosen zone, or the browser's when none is set (BR-03). */
+/** Times are stored in UTC and shown in the person's chosen zone, else the project's (BR-03). Without either, the browser's applies. */
 export function setZone(timezone?: string) {
   zone = timezone || undefined;
 }

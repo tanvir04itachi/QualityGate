@@ -1,6 +1,8 @@
 # QA handoff
 
-**Decision: Not ready for full independent QA.** Developer checks cover the release journey, ten role entry points, the authored browser suite, and the documented workflows added or verified on 2026-12-29. The full workbook browser suite, fixture matrix and requirement verification remain in progress. See the [developer workflow report](../../testing/reports/developer/documented-workflows.md).
+**Decision: Not ready for full independent QA.** Developer checks cover the release journey, ten role entry points and a subset of the workbook's browser scenarios. The [automation register](automation-implementation-register.csv) distinguishes complete browser scripts, partial checks and unscripted variants. See the [automation coverage report](../../testing/reports/developer/browser-workbook.md) and [earlier workflow report](../../testing/reports/developer/documented-workflows.md) for results and defects.
+
+The current developer checkpoint has 31 complete scripts, 47 partial variants and 278 unscripted variants. All 31 complete variants passed across Chromium, Firefox and WebKit, counting two WebKit checks that passed on rerun. The [2026-12-30 report](../../testing/reports/developer/gap-closure.md) lists the latest changes, checks and failures. The repository [checkpoint notes](../../memory.md) connect this work to the overall requirements tracker.
 
 The owner execution copy is `testing/manual/QualityGate_Manual_Execution.xlsx`. The source workbooks stay under `docs/quality/source`. The 357 manual IDs, 188 grouped specifications, 356 variants, 22 planned smoke candidates, 119 families and 15 end-to-end journeys have been reconciled by `scripts/intake.py`. See the reference manifest and verification matrix. Every independent case starts **Not Run**. Developer reports describe actual developer-only checks.
 

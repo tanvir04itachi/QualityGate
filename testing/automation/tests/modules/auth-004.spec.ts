@@ -12,8 +12,17 @@ test('AUT-QG-01-004-V01 · logout and browser history @smoke @modules @p0 @m01 @
  await expect(second.getByRole('heading',{name:'Test cases',exact:true})).toBeVisible();
  await second.getByRole('button',{name:'Execution runner',exact:true}).click();
  await expect(second.getByRole('heading',{name:'Execution runner'})).toBeVisible();
+ await second.getByRole('button',{name:'Test cases',exact:true}).click();
+ await second.getByRole('button',{name:'Create record',exact:true}).click();
+ const draft=second.getByRole('dialog');
+ await draft.getByLabel('Title',{exact:true}).fill('Unsaved case before logout');
+ await draft.getByLabel('Steps',{exact:true}).fill('Open the checkout page');
+ await draft.getByLabel('Expected result',{exact:true}).fill('The checkout form is present');
+ await expect(draft.getByRole('button',{name:'Create record',exact:true})).toBeEnabled();
  await page.getByRole('button',{name:'Sign out'}).click();await entry.expectSignedOut();
  await secondEntry.expectSignedOut();
+ await expect(draft).toHaveCount(0);
+ await expect(second.getByRole('button',{name:'Create record',exact:true})).toHaveCount(0);
  await second.reload();await secondEntry.expectSignedOut();
  await second.goBack();await secondEntry.expectSignedOut();
  await second.goto(bookmark);await secondEntry.expectSignedOut();

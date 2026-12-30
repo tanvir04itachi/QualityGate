@@ -39,6 +39,27 @@ describe('Releases', () => {
     expect(fields(await read(release.id)).requirements).toEqual([{ id: j.req.id, revision: (await read(j.req.id)).revision }]);
   });
 
+  it('FR-11-01 a draft may name its approved requirement revisions, and the baseline still freezes its own scope', async () => {
+    const [j, other] = [await journey(), await journey()];
+    const revision = (await read(j.req.id)).revision;
+    const release = await create(j.w, 'PM', 'releases', 'Planned', { version: '2.0', requirements: [j.req.id, j.req.id] });
+    expect(release).toMatchObject({ state: 'Draft', data: { requirements: [{ id: j.req.id, revision }] } });
+    expect(fields(release).baseline).toBeUndefined();
+    const draft = await create(j.w, 'PM', 'requirements', 'Not reviewed', { acceptance: 'x' });
+    const before = await db.item.count({ where: { projectId: j.w.id } });
+    await expect(create(j.w, 'PM', 'releases', 'X', { version: '3.0', requirements: [draft.id] })).rejects.toThrow(/approved requirements/);
+    await expect(create(j.w, 'PM', 'releases', 'X', { version: '3.0', requirements: [other.req.id] })).rejects.toThrow(/unavailable/);
+    await expect(create(j.w, 'PM', 'releases', 'X', { version: '3.0', requirements: [j.test.id] })).rejects.toThrow();
+    expect(await db.item.count({ where: { projectId: j.w.id } })).toBe(before);
+    const second = await create(j.w, 'PM', 'requirements', 'Second', { acceptance: 'x' });
+    await approve(j.w, 'PM', second.id);
+    await act(j.w, 'PM', release.id, 'develop');
+    await act(j.w, 'PM', release.id, 'baseline', { ...j.scope, requirements: [second.id] });
+    expect(fields(await read(release.id)).requirements).toEqual([{ id: second.id, revision: (await read(second.id)).revision }]);
+    const created = await db.version.findUniqueOrThrow({ where: { itemId_revision: { itemId: release.id, revision: 1 } } });
+    expect(created.data).toMatchObject({ requirements: [{ id: j.req.id, revision }] });
+  });
+
   it('FR-11-07 cancelling needs a reason, ends the decisions and can never be authorized', async () => {
     const j = await journey();
     await j.authorize();

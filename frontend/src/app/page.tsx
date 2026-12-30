@@ -54,7 +54,6 @@ function Workspace() {
       const first = home[p?.grants[0]?.role || (org?.memberships[0]?.admin ? 'OA' : 'PA')] || 'reports';
       const wanted = url.get('view') || '';
       const item = url.get('item') || '';
-      setZone(user.preferences?.timezone);
       setMe(user);
       chooseOrg(org?.id || '');
       chooseProject(p?.id || '');
@@ -136,6 +135,7 @@ function Workspace() {
 
   const org = me.organizations.find((o: any) => o.id === orgId);
   const p = org?.projects.find((x: any) => x.id === projectId);
+  setZone(me.preferences?.timezone || p?.timezone);
   const roles: string[] = p?.grants.map((g: any) => g.role) || [];
   const admin = org?.memberships[0]?.admin;
   const role = roles[0] || (admin ? 'OA' : me.platformAdmin ? 'PA' : '');

@@ -29,7 +29,8 @@ async function activeMembers(tx: Tx, projectId: string, where: Record<string, un
 }
 
 async function deliver(tx: Tx, projectId: string, actor: string, recipients: { userId: string; preferences: unknown }[], text: string, category: string, eventKey: string, targetId?: string) {
-  const email = config().EMAIL_ENABLED;
+  // DEMO-06: a fictional workspace never sends real mail.
+  const email = config().EMAIL_ENABLED && !(await tx.project.count({ where: { id: projectId, org: { demoExpiresAt: { not: null } } } }));
   const rows = recipients
     .filter(r => r.userId !== actor)
     .filter(r => {

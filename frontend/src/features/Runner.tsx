@@ -213,6 +213,7 @@ function Slot({ id, project, roles, actor, go, onDirty }: Scope & { id: string; 
           <p role="alert">Case version {d.caseRevision} is unavailable, so this slot cannot be executed.</p>
         ) : (
           <>
+            {test.data.state === 'Archived' && <p className="notice">This case is archived. The slot keeps version {d.caseRevision} and its results, but the case cannot be added to new cycles.</p>}
             {content.preconditions && <><h3>Preconditions</h3><p className="prose">{content.preconditions}</p></>}
             {(content.sharedSnapshot || []).map((x: any) => (
               <div key={x.id}>

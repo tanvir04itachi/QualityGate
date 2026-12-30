@@ -128,7 +128,7 @@ export class AuthController {
     // FR-03-06: archived projects stay reachable but are listed only on request.
     const {archived}=parse(z.strictObject({archived:z.enum(['true','false']).optional()}),raw);
     const id=req.actor.id;
-    const orgs=await this.db.organization.findMany({where:accessible(id),select:{id:true,name:true,demoExpiresAt:true,memberships:{where:{userId:id},select:{admin:true}},projects:{where:{grants:{some:{userId:id}},...(archived==='true'?{}:{state:{not:'Archived'}})},orderBy:{name:'asc'},select:{id:true,key:true,name:true,state:true,grants:{where:{userId:id},select:{role:true}}}}}});
+    const orgs=await this.db.organization.findMany({where:accessible(id),select:{id:true,name:true,demoExpiresAt:true,memberships:{where:{userId:id},select:{admin:true}},projects:{where:{grants:{some:{userId:id}},...(archived==='true'?{}:{state:{not:'Archived'}})},orderBy:{name:'asc'},select:{id:true,key:true,name:true,state:true,timezone:true,grants:{where:{userId:id},select:{role:true}}}}}});
     const user=await this.db.user.findUniqueOrThrow({where:{id},select:{preferences:true,mfaEnabled:true,emailVerifiedAt:true}});
     return {...req.actor,preferences:user.preferences,mfaEnabled:user.mfaEnabled,emailVerified:!!user.emailVerifiedAt,organizations:orgs};
   }

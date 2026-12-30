@@ -132,7 +132,7 @@ export const kinds = {
     prefix: 'REL',
     state: 'Draft',
     roles: ['PM', 'RM'],
-    form: z.strictObject({ ...details, version: z.string().regex(/^[0-9A-Za-z][0-9A-Za-z._-]{0,39}$/).optional(), targetDate: z.iso.date().optional(), ownerId: uuid.optional() }),
+    form: z.strictObject({ ...details, version: z.string().regex(/^[0-9A-Za-z][0-9A-Za-z._-]{0,39}$/).optional(), targetDate: z.iso.date().optional(), ownerId: uuid.optional(), requirements: ids(500).optional() }),
   },
   policies: {
     prefix: 'POL',

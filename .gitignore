@@ -15,3 +15,5 @@ test-results/
 playwright-report/
 playwright/.auth/
 testing/reports/private/
+frontend/next-env.d.ts
+frontend/AGENTS.md

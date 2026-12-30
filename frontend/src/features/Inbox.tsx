@@ -8,7 +8,7 @@ import { when } from '../services/time';
 import { homeOf, human, kindOfKey, labels } from './config';
 import { Go } from './RecordView';
 
-type Notice = { id: string; text: string; category: string; read: boolean; targetId: string | null; createdAt: string };
+type Notice = { id: string; text: string; category: string; read: boolean; targetId: string | null; createdAt: string; emailStatus?: string | null };
 const topics: Record<string, string> = { assignment: 'Assignment', review: 'Review', retest: 'Retest', 'requirement-change': 'Requirement change', mention: 'Mention', general: 'General', approval: 'Approval', invalidation: 'Approval withdrawn', gate: 'Quality gate' };
 /** "BUG-0001 · request-retest · Ready for Retest" in words. */
 function sentence(text: string) {
@@ -46,7 +46,7 @@ export function Inbox({ project, can, go }: { project: string; can: (view: strin
                 return (
                   <li key={n.id} className={n.read ? undefined : 'unread'}>
                     <div>
-                      <small>{topics[n.category] ?? n.category} · {when(n.createdAt)}{!n.read && ' · unread'}</small>
+                      <small>{topics[n.category] ?? n.category} · {when(n.createdAt)}{!n.read && ' · unread'}{n.emailStatus === 'failed' && ' · email not delivered'}</small>
                       {reachable(n) ? <button className="link" onClick={() => open(n)}>{key} · {line}</button> : <span>{key} · {line}</span>}
                     </div>
                     {!n.read && <button disabled={mark.busy} aria-label={'Mark read: ' + n.text} onClick={() => read(n.id)}>Mark read</button>}

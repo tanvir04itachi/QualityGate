@@ -82,6 +82,7 @@ const specs: Record<string, Spec> = {
   custom: { as: 'custom' },
   targetId: { as: 'target' },
   requirements: { as: 'records', kind: 'requirements', states: ['Draft', 'In Review', 'Approved'] },
+  'releases.requirements': { as: 'records', kind: 'requirements', states: ['Approved'], hint: 'The planned scope. You confirm or change it when you freeze the baseline.' },
   modules: { as: 'records', kind: 'modules', states: ['Active'] },
   'requirements.dependsOn': { as: 'records', kind: 'requirements', states: ['Draft', 'In Review', 'Approved'] },
   'modules.dependsOn': { as: 'records', kind: 'modules', states: ['Active'] },
@@ -123,7 +124,7 @@ const optional: Record<string, string[]> = {
   builds: ['reference', 'branch', 'commit', 'artifact', 'requirementId', 'defectId'],
   slots: ['dataset'],
   defects: ['environmentId', 'moduleId', 'steps', 'preconditions', 'expected', 'actual', 'requirementId', 'releaseId', 'rootCause'],
-  releases: ['version', 'targetDate', 'ownerId'],
+  releases: ['version', 'targetDate', 'ownerId', 'requirements'],
   policies: ['smoke', 'regression', 'automation', 'blockingGroup', 'advisoryGroup'],
   automation: ['buildId', 'environmentId', 'suite', 'commit'],
 };

@@ -58,26 +58,27 @@ export function harness(db = new Db()) {
   }
 
   /** Everything is created through the real commands, up to a release in Testing with one passed slot. */
-  async function journey() {
+  async function journey(label = '') {
     const w = await createProject(db, roles);
-    const env = await create(w, 'PM', 'environments', 'QA');
-    const build = await create(w, 'DEV', 'builds', 'RC1');
+    const caption = (value: string) => label ? label + ' ' + value : value;
+    const env = await create(w, 'PM', 'environments', caption('QA'));
+    const build = await create(w, 'DEV', 'builds', caption('RC1'));
     await act(w, 'DEV', build.id, 'deploy', { environmentId: env.id });
-    const policy = await create(w, 'QL', 'policies', 'Policy', { passRate: 95, completion: 100, design: 100, high: 0 });
+    const policy = await create(w, 'QL', 'policies', caption('Policy'), { passRate: 95, completion: 100, design: 100, high: 0 });
     await act(w, 'QL', policy.id, 'publish');
-    const req = await create(w, 'PM', 'requirements', 'Req', { acceptance: 'v1' });
+    const req = await create(w, 'PM', 'requirements', caption('Req'), { acceptance: label ? caption('acceptance v1') : 'v1' });
     await approve(w, 'PM', req.id);
-    const test = await create(w, 'QA', 'cases', 'Case', { steps: 'v1', expected: 'x' });
+    const test = await create(w, 'QA', 'cases', caption('Case'), { steps: label ? caption('steps v1') : 'v1', expected: label ? caption('expected result') : 'x' });
     await approve(w, 'QA', test.id);
     await act(w, 'QA', test.id, 'link', { requirementId: req.id });
-    const plan = await create(w, 'PM', 'plans', 'Plan', { objective: 'x', requirements: [req.id] });
+    const plan = await create(w, 'PM', 'plans', caption('Plan'), { objective: label ? caption('objective') : 'x', requirements: [req.id] });
     await approve(w, 'PM', plan.id);
     await act(w, 'PM', plan.id, 'activate');
-    const cycle = await create(w, 'QL', 'cycles', 'Cycle', { planId: plan.id, buildId: build.id, environmentId: env.id });
-    const slot = await create(w, 'QL', 'slots', 'Slot', { caseId: test.id, cycleId: cycle.id, assigneeId: w.people.QA, category: 'Functional', mandatory: true });
+    const cycle = await create(w, 'QL', 'cycles', caption('Cycle'), { planId: plan.id, buildId: build.id, environmentId: env.id });
+    const slot = await create(w, 'QL', 'slots', caption('Slot'), { caseId: test.id, cycleId: cycle.id, assigneeId: w.people.QA, category: 'Functional', mandatory: true });
     await act(w, 'QL', cycle.id, 'start');
-    await act(w, 'QA', slot.id, 'record', { outcome: 'Passed', notes: 'ok' });
-    const release = await create(w, 'PM', 'releases', 'Release', { version: '1.0' });
+    await act(w, 'QA', slot.id, 'record', { outcome: 'Passed', notes: caption('ok') });
+    const release = await create(w, 'PM', 'releases', caption('Release'), { version: '1.0' });
     await act(w, 'PM', release.id, 'develop');
     const scope = { buildId: build.id, environmentId: env.id, policyId: policy.id, requirements: [req.id], slots: [slot.id] };
     await act(w, 'PM', release.id, 'baseline', scope);

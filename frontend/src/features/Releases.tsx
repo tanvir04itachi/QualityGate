@@ -147,7 +147,24 @@ function ReleaseWorkspace({ id, project, roles, actor, go }: Scope & { id: strin
 function ScopeTable({ project, release, report, go }: { project: string; release: RecordItem; report: Report | null; go: Go }) {
   const versions = [...(release.versions || [])].sort((a, b) => a.revision - b.revision);
   const baselines = versions.filter((v, i) => v.data.baseline && v.data.baseline !== versions[i - 1]?.data.baseline).reverse();
-  if (!release.data.baseline) return <div className="panel"><Empty title="No baseline is frozen yet." /></div>;
+  if (!release.data.baseline) {
+    const planned: { id: string; revision: number }[] = release.data.requirements || [];
+    return (
+      <>
+        <div className="panel"><Empty title="No baseline is frozen yet." /></div>
+        {planned.length > 0 && (
+          <section className="panel card" aria-label="Planned scope">
+            <h2>Planned scope</h2>
+            <ul className="rows">
+              {planned.map(r => (
+                <li key={r.id}><div><button className="link" onClick={() => go('requirements', r.id)}><Reference project={project} kind="requirements" id={r.id} /></button><small>Approved revision {r.revision}</small></div></li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </>
+    );
+  }
   const link = (view: string, x: any, text: string) => <button key={x.id} className="link inline" onClick={() => go(view, x.id)}>{text}</button>;
   return (
     <>

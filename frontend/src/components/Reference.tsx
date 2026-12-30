@@ -36,8 +36,13 @@ export function RecordLink({ project, kind, id }: { project: string; kind: strin
   return open ? <button type="button" className="link inline" onClick={() => open(kind, id)}>{name}</button> : name;
 }
 
+/** Current members come from the directory. Someone who has left is looked up in the project's own history. */
+export function usePersonName(project: string, id: string) {
+  const directory = useApi<{ userId: string; user: { name: string } }[]>(`projects/${project}/directory`, 60000);
+  const member = directory.data?.find(m => m.userId === id);
+  const former = useApi<{ name: string }>(!member && (directory.data || directory.isError) ? `projects/${project}/people/${id}` : null, 60000);
+  return member?.user.name ?? former.data?.name ?? (former.isError ? 'Unknown member' : '…');
+}
 export function Person({ project, id }: { project: string; id: string }) {
-  const { data, isError } = useApi<{ userId: string; user: { name: string } }[]>(`projects/${project}/directory`, 60000);
-  if (!data) return <>{isError ? 'Unknown member' : '…'}</>;
-  return <>{data.find(m => m.userId === id)?.user.name ?? 'Former member'}</>;
+  return <>{usePersonName(project, id)}</>;
 }

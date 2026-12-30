@@ -32,6 +32,25 @@ export class ProjectController {
     });
   }
 
+  /**
+   * KL-08: the name behind an id that this project's own history holds, so that decisions stay attributed after
+   * a grant or membership ends. The directory stays the only source for choosing people.
+   * Ids typed into free text do not count, or a member could look up any account.
+   */
+  @Get('people/:userId') async person(@Param('projectId', ParseUUIDPipe) p: string, @Param('userId', ParseUUIDPipe) id: string, @Req() r: ActorRequest) {
+    const c = await scope(this.db, p, r.actor.id);
+    requireRole(c.roles, readers);
+    const held = (data: Prisma.Sql) => Prisma.sql`(${id} IN (${data}->>'assigneeId', ${data}->>'ownerId', ${data}->>'delegateId', ${data}->>'fixerId') OR ${data}->'testers' @> to_jsonb(${id}::text))`;
+    const [person] = await this.db.$queryRaw<{ userId: string; name: string }[]>`
+      SELECT u.id AS "userId", u.name FROM "User" u WHERE u.id = ${id}::uuid AND (
+        EXISTS (SELECT 1 FROM "Grant" g WHERE g."projectId" = ${p}::uuid AND g."userId" = u.id)
+        OR EXISTS (SELECT 1 FROM "Event" e WHERE e."projectId" = ${p}::uuid AND e."actorId" = u.id)
+        OR EXISTS (SELECT 1 FROM "Item" i WHERE i."projectId" = ${p}::uuid AND (i."authorId" = u.id OR ${held(Prisma.sql`i.data`)}))
+        OR EXISTS (SELECT 1 FROM "Version" v JOIN "Item" i ON i.id = v."itemId" WHERE i."projectId" = ${p}::uuid AND (v."actorId" = u.id OR ${held(Prisma.sql`v.data`)})))`;
+    if (!person) throw new NotFoundException('Record unavailable.');
+    return person;
+  }
+
   @Get('records/:kind') async list(@Param('projectId', ParseUUIDPipe) p: string, @Param('kind') k: string, @Query() raw: unknown, @Req() r: ActorRequest) {
     const c = await scope(this.db, p, r.actor.id);
     requireRole(c.roles, readers);
