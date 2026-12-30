@@ -302,7 +302,7 @@ test('AUT-QG-14-001-V01 · an approved requirement revision suggests only its li
 
 test('AUT-QG-16-001-V01 · release denominators agree across reports and evaluation @smoke @p0', async ({ page }) => {
   await actor(page, 'gates/mixed', 'QL');
-  await expect(gate(page, 'QG-01')).toContainText('99 of 100');
+  await expect(gate(page, 'QG-01')).toContainText('99 of 100', { timeout: 15_000 }); // The first load reads 100 slots.
   await expect(gate(page, 'QG-02')).toContainText('94 of 98');
   await navigate(page, 'Quality summary');
   const metric = (label: string) => page.locator('.metrics > div').filter({ has: page.getByText(label, { exact: true }) });

@@ -6,9 +6,9 @@ import { Repository } from '../../pages/records';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 
-/** §6.2, read from the SRS rather than from the application's own action list. */
-const moves = ['Triage', 'Assign', 'Reject', 'Mark as duplicate', 'Defer', 'Start', 'Fix', 'Request retest', 'Verify', 'Close', 'Reopen'];
-const lead: Record<string, string[]> = { New: ['Triage'], Triaged: ['Assign', 'Reject', 'Mark as duplicate', 'Defer'], Reopened: ['Assign'], Rejected: ['Triage'], Deferred: ['Triage'], Duplicate: ['Triage'] };
+/** §6.2, read from the SRS rather than from the application's own action list. Reassign is the owner's addition (KL-11). */
+const moves = ['Triage', 'Assign', 'Reassign', 'Reject', 'Mark as duplicate', 'Defer', 'Start', 'Fix', 'Request retest', 'Verify', 'Close', 'Reopen'];
+const lead: Record<string, string[]> = { New: ['Triage'], Triaged: ['Assign', 'Reject', 'Mark as duplicate', 'Defer'], Assigned: ['Reassign'], Reopened: ['Assign'], Rejected: ['Triage'], Deferred: ['Triage'], Duplicate: ['Triage'] };
 const tester: Record<string, string[]> = { 'Ready for Retest': ['Verify', 'Reopen'], Verified: ['Close', 'Reopen'], Closed: ['Reopen'] };
 const permitted: Record<string, Record<string, string[]>> = {
   PM: lead,
@@ -111,6 +111,7 @@ test('FR-17-02 · the inbox works from the keyboard and passes the accessibility
   await actor(page, fixture(info, 'filters'), 'QA');
   await navigate(page, 'Notifications');
   const unread = page.getByRole('button', { name: /^Inbox, \d+ unread$/ });
+  await expect(unread).not.toHaveAccessibleName('Inbox, 0 unread'); // The count arrives after the page.
   const before = Number((await unread.getAttribute('aria-label'))!.match(/\d+/)![0]);
   expect(before).toBeGreaterThan(1);
   const list = page.getByRole('main').getByRole('list').filter({ has: page.getByRole('button', { name: /^Mark read: / }) });

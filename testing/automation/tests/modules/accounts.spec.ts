@@ -353,6 +353,7 @@ test('AUT-QG-01-010-V01 / AUT-QG-01-010-V02 · a verified address and two-step s
   await expect(alert(page)).toBeVisible();
   await page.getByLabel('Code from the app', { exact: true }).fill(totp(key));
   await page.getByRole('button', { name: 'Turn on', exact: true }).click();
+  await expect(page.locator('ul.codes code').first()).toBeVisible();
   const codes = await page.locator('ul.codes code').allInnerTexts();
   expect(codes.length).toBeGreaterThan(1);
   await page.getByRole('button', { name: 'I saved them' }).click();

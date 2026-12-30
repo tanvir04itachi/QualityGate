@@ -829,6 +829,13 @@ export class WorkflowService {
           allow(['Triaged', 'Reopened'], ['PM', 'QL'], 'Assigned');
           d.assigneeId = await member(c, v.assigneeId, ['DEV']);
           break;
+        case 'reassign':
+          // KL-11, owner decision: work not yet started can go to another developer, for example when the present one is suspended.
+          allow(['Assigned'], ['PM', 'QL'], 'Assigned');
+          check(v.assigneeId !== d.assigneeId, 'Choose another developer.');
+          d.assigneeId = await member(c, v.assigneeId, ['DEV']);
+          d.reason = reason();
+          break;
         case 'start':
         case 'fix':
         case 'request-retest': {

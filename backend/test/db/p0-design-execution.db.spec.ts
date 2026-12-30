@@ -252,9 +252,9 @@ describe('Execution', () => {
 describe('Defects', () => {
   it('FR-08-03 / §6.2 allows only the listed defect transitions', () =>
     matrix('defects', {
-      New: ['triage'], Triaged: ['assign', 'reject', 'duplicate', 'defer'], Assigned: ['start'], 'In Progress': ['fix'], Fixed: ['request-retest'], 'Ready for Retest': ['verify', 'reopen'],
+      New: ['triage'], Triaged: ['assign', 'reject', 'duplicate', 'defer'], Assigned: ['start', 'reassign'], 'In Progress': ['fix'], Fixed: ['request-retest'], 'Ready for Retest': ['verify', 'reopen'],
       Verified: ['close', 'reopen'], Closed: ['reopen'], Reopened: ['assign'], Rejected: ['triage'], Deferred: ['triage'], Duplicate: ['triage'],
-    }, ['triage', 'assign', 'reject', 'duplicate', 'defer', 'start', 'fix', 'request-retest', 'verify', 'reopen', 'close'],
+    }, ['triage', 'assign', 'reassign', 'reject', 'duplicate', 'defer', 'start', 'fix', 'request-retest', 'verify', 'reopen', 'close'],
     async w => ({ severity: 'Minor', priority: 'P2', assigneeId: w.people.DEV }), { notes: 'x', reviewDate: '2027-01-01' }));
 
   it('FR-08-04 triage needs a PM or QL, reasons, and a valid canonical defect', async () => {
@@ -272,6 +272,27 @@ describe('Defects', () => {
     await act(j.w, 'PM', a.id, 'duplicate', { duplicateId: b.id, notes: 'Same' });
     await refused(j.w, 'PM', b.id, 'duplicate', { duplicateId: a.id, notes: 'x' }, /canonical/);
     await refused(j.w, 'PM', b.id, 'assign', { assigneeId: j.w.people.QA }, /eligible/);
+  });
+
+  it('FR-08-04 / KL-11 a PM or QL hands an assigned defect to another active developer, with a reason', async () => {
+    const j = await journey();
+    await alsoGrant(j.w, 'RM', 'DEV');
+    const second = j.w.people.RM;
+    const bug = await create(j.w, 'QA', 'defects', 'Handover', { severity: 'Minor', priority: 'P2', notes: 'x', buildId: j.build.id });
+    await act(j.w, 'PM', bug.id, 'triage');
+    await act(j.w, 'PM', bug.id, 'assign', { assigneeId: j.w.people.DEV });
+    const to = { assigneeId: second, notes: 'On leave' };
+    for (const role of ['DEV', 'QA', 'RM']) await refused(j.w, role, bug.id, 'reassign', to, /role/);
+    await refused(j.w, 'PM', bug.id, 'reassign', { assigneeId: second }, /reason/);
+    await refused(j.w, 'PM', bug.id, 'reassign', { ...to, assigneeId: j.w.people.QA }, /eligible/);
+    await refused(j.w, 'PM', bug.id, 'reassign', { ...to, assigneeId: j.w.people.DEV }, /another developer/);
+    // The developer being suspended is the case that used to leave the defect stuck.
+    await db.user.update({ where: { id: j.w.people.DEV }, data: { active: false } });
+    expect(await act(j.w, 'QL', bug.id, 'reassign', to)).toMatchObject({ state: 'Assigned', data: { assigneeId: second, reason: 'On leave' } });
+    expect((await db.version.findMany({ where: { itemId: bug.id }, orderBy: { revision: 'asc' } })).map(v => v.action)).toEqual(['Created', 'triage', 'assign', 'reassign']);
+    expect(await db.notice.count({ where: { userId: second, targetId: bug.id, category: 'assignment' } })).toBe(1);
+    await db.user.update({ where: { id: j.w.people.DEV }, data: { active: true } });
+    await refused(j.w, 'DEV', bug.id, 'start', {}, /assigned developer/);
   });
 
   it('FR-08-05 / FR-08-06 / AT-13 needs a complete fix and independent evidence; a failed retest reopens and still blocks', async () => {

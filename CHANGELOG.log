@@ -1183,3 +1183,26 @@ M	testing/automation/tests/roles/tenant-scope.spec.ts
 M	testing/reports/developer/browser-workbook.md
 A	testing/reports/developer/workbook-completion.md
 
+2026-12-30T15:20:38+00:00  Hand an assigned defect to another developer, leave yourself out of the delegation form, record owner decisions KL-11 to KL-14 and steady the browser tests
+M  backend/src/modules/workflow.service.ts
+M  backend/test/db/p0-design-execution.db.spec.ts
+M  docs/implementation-progress/requirements.csv
+M  docs/quality/automation-implementation-register.csv
+M  docs/quality/known-limitations.md
+M  docs/quality/qa-handoff.md
+M  frontend/src/app/page.tsx
+M  frontend/src/components/Fields.tsx
+M  frontend/src/components/Reference.tsx
+M  frontend/src/features/config.ts
+M  memory.md
+M  scripts/audit_browser_workbook.py
+M  testing/automation/fixtures/steps.ts
+M  testing/automation/tests/modules/accounts.spec.ts
+M  testing/automation/tests/modules/approvals.spec.ts
+M  testing/automation/tests/modules/defects.spec.ts
+M  testing/automation/tests/modules/integrations-and-evidence.spec.ts
+M  testing/automation/tests/modules/release-readiness.spec.ts
+M  testing/automation/tests/modules/screen-rules.spec.ts
+M  testing/reports/developer/browser-workbook.md
+M  testing/reports/developer/workbook-completion.md
+

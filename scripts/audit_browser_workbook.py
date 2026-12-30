@@ -93,7 +93,7 @@ PARTIAL = {
     "AUT-QG-01-015-V01": "RC2 journey, isolation and reset; the Critical defect is seeded rather than reported in the journey",
     "AUT-QG-03-006-V01": "a milestone needs one valid date; the application has no start and end range",
     "AUT-QG-04-006-V01": "archive, kept links and selection checked; cancelling the archive and the effect on a pending release scope not exercised",
-    "AUT-QG-05-005-V01": "new scope needs a new approved plan and the running cycle is unchanged; the application does not revise an active plan",
+    "AUT-QG-05-005-V01": "new scope needs a new approved plan and the running cycle is unchanged; the owner decided that an active plan is not revised (KL-12)",
     "AUT-QG-06-006-V01": "title, status, type and priority filters, order and clearing checked; the application has no tag filter and the folder filter is not combined",
     "AUT-QG-06-006-V02": "paging and the 200-character limit checked; the page size is fixed at 25 on screen, and the maximum of 100 is an API check",
     "AUT-QG-06-011-V01": "CSV preview, confirmation and created rows checked; the Excel import is covered by the database suite only",

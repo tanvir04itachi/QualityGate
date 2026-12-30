@@ -29,7 +29,7 @@ Candidate: uncommitted working tree based on `54ca07f`. Windows, production Next
 | Release check | Passed: migrations on an empty database, API build, API contract, lint, unit tests and web build. It ran in a separate local copy with this working tree committed there. The first run failed at the web build because the script passed on `NODE_ENV=development` from `backend/.env`. The script was corrected. Run it again on the final commit. |
 | Browser suite in Chromium, `workbook-0378e64aec` | 287 of 289 passed |
 
-Both failures were in the tests. The organization test and the release journey share an administrator, and the journey did not wait for its new organization. Two tests also pressed **Evaluate** before the page had the newest evidence, which the server correctly refused with "Record changed. Refresh and try again." After the corrections the journey passed twice in `workbook-223b3ced1e`, together with the organization test, and the release test passed in `workbook-c5b9629886`. An earlier rerun, `workbook-0926689e63`, still had one journey failure of the second kind and one failure from repeating a test on data it had already changed. The whole suite was not run again after these test corrections.
+Both failures were in the tests. The organization test and the release journey share an administrator, and the journey did not wait for its new organization. Two tests also pressed **Evaluate** before the page had the newest evidence, which the server correctly refused with "Record changed. Refresh and try again." After the corrections the journey passed twice in `workbook-223b3ced1e`, together with the organization test, and the release test passed in `workbook-c5b9629886`. An earlier rerun, `workbook-0926689e63`, still had one journey failure of the second kind and one failure from repeating a test on data it had already changed. Later whole-suite runs are listed under the owner decisions below.
 
 **Not run in Firefox and WebKit.** Firefox and WebKit were left out of this pass at the owner's request. Their last full run used the earlier build and 146 checks per browser.
 
@@ -41,11 +41,23 @@ Both failures were in the tests. The organization test and the release journey s
 - **Partial, 13.** The reason stands in the [register](../../../docs/quality/automation-implementation-register.csv). Several ask for something the application does not offer: a milestone range, a tag filter, a selectable page size, a date filter on Trends, revising an active plan, and mandatory steps and results on a defect.
 - **No script, 2.** AUT-QG-14-004-V01 needs a changeable regression depth, and AUT-QG-17-006-V01 a mail server that fails.
 
-## For the owner to decide
+## Owner decisions, 2026-12-30
 
-- A defect in **Assigned** cannot be handed to another developer. If that developer is suspended, the defect stays where it is. SRS §6.2 has no step for this.
-- An active test plan is not revised. New scope needs a new approved plan (AUT-QG-05-005-V01).
-- The delegation form lists yourself, although the server refuses it.
+- A PM or QL can hand a defect in **Assigned** to another active developer, with a reason (KL-11).
+- An active test plan is not revised. New scope needs a new approved plan (KL-12).
+- The delegation form no longer lists the person who is delegating (KL-13).
+- Browser checks run in Chromium only. Firefox and WebKit are left out, and NFR-10 stays Partial (KL-14).
+
+The first and third points were built after `b8c9eaa`. The new database test failed before the change and passed after it. The database suites then passed 252 of 252.
+
+Two whole-suite Chromium runs followed on this build:
+
+- `workbook-ff2c4a1930`: 283 of 289 passed. Five tests acted before the page had the newest data, and one long test exceeded its 30-second limit. The shared test steps now refresh and press again after "Record changed. Refresh and try again.", as a person would.
+- `workbook-8b241350d7`: 286 of 289 passed, including the six above. Two tests read a value before the page had loaded it. One page took over five seconds on its first load while the computer was busy. The three tests were corrected and passed in `workbook-b01f65acc7` and `workbook-c2c7413667`, where the same request took 0.1 to 0.4 seconds.
+
+No application defect was found in either run. Each of the 289 checks has passed on this build, but no single run passed all of them.
+
+A defect in **In Progress** or **Fixed** still waits for its developer, because the decision covered Assigned only.
 
 ## Not verified
 

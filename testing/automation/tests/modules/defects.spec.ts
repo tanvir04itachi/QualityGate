@@ -84,7 +84,18 @@ test('AUT-QG-08-003-V01 / AUT-QG-08-004-V01 / AUT-QG-08-004-V02 / AUT-QG-08-006-
   await expect(people.getByRole('option', { name: 'DEV2 fixture' })).toHaveCount(1);
   expect((await people.getByRole('option').allInnerTexts()).slice(1).sort()).toEqual(['DEV fixture · DEV', 'DEV2 fixture · DEV'].sort());
   await dialog.getByRole('button', { name: 'Close dialog' }).click();
-  await onDefect(manager, title, 'Assign', assignee(/^DEV fixture/));
+  await onDefect(manager, title, 'Assign', assignee(/^DEV2 fixture/));
+  // KL-11: the defect goes to another developer with a reason. The present one is not offered.
+  dialog = await openDefect(manager, title);
+  await dialog.getByRole('button', { name: 'Reassign', exact: true }).click();
+  await expect(people.getByRole('option', { name: /^DEV fixture/ })).toHaveCount(1);
+  await expect(people.getByRole('option', { name: /^DEV2 fixture/ })).toHaveCount(0);
+  await choose(dialog, 'Assigned to', /^DEV fixture/);
+  await dialog.getByRole('form').getByRole('button', { name: 'Reassign', exact: true }).click();
+  await expect(dialog.getByLabel('Notes', { exact: true })).toBeFocused();
+  await dialog.getByRole('button', { name: 'Close dialog' }).click();
+  await onDefect(manager, title, 'Reassign', both(assignee(/^DEV fixture/), notes('DEV2 is on leave')));
+  await defectState(manager, title, 'Assigned');
 
   await without(second, title, ['Start', 'Fix', 'Request retest']);
   await onDefect(developer, title, 'Start');
@@ -118,7 +129,7 @@ test('AUT-QG-08-003-V01 / AUT-QG-08-004-V01 / AUT-QG-08-004-V02 / AUT-QG-08-006-
   dialog = await openDefect(tester, title);
   for (const text of ['Checkout correction', 'RC2', 'DEV fixture', 'Total is right on RC2']) await expect(dialog.locator('dl').first()).toContainText(text);
   await dialog.getByRole('button', { name: 'Close dialog' }).click();
-  await history(tester, title, ['Created', 'link-attempt', 'link-release', 'triage', 'assign', 'start', 'fix', 'request-retest', 'verify', 'close']);
+  await history(tester, title, ['Created', 'link-attempt', 'link-release', 'triage', 'assign', 'reassign', 'start', 'fix', 'request-retest', 'verify', 'close']);
   await openSlot(tester, 'Failing check');
   await expect(attempts(tester)).toContainText(/Failed.*Total is 10/s);
 });

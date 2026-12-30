@@ -8,6 +8,9 @@ export const OpenRecord = createContext<((kind: string, id: string) => void) | n
 /** Kind of the record on screen: a module depends on modules, a requirement on requirements. */
 export const OwnerKind = createContext('');
 
+/** The signed-in person, for forms that must not offer them. */
+export const Me = createContext('');
+
 /** Which records an id field points to. */
 export const resources: Record<string, string> = {
   parentId: 'suites', sharedSteps: 'steps', clonedFrom: 'cases', retestSlotId: 'slots', duplicateId: 'defects', canonicalId: 'defects', defectId: 'defects', fixedDefects: 'defects',

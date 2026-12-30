@@ -19,17 +19,42 @@ export async function command(page: Page, view: string, title: string, action: s
   await record.dialog.getByRole('button', { name: action, exact: true }).click();
   const form = record.dialog.getByRole('form', { name: action, exact: true });
   if (fill) await fill(form);
-  await form.getByRole('button', { name: action, exact: true }).click();
+  await press(page, form.getByRole('button', { name: action, exact: true }), form);
   await expect(record.dialog).toBeHidden();
 }
 
 export const phase = (page: Page) => page.getByRole('list', { name: 'Release phase' }).locator('[aria-current="step"]');
 
+const outdated = /Record changed\. Refresh and try again\./;
+/**
+ * Presses a command and waits for its answer. When somebody else changed the record a moment earlier, the server refuses
+ * and the page loads the newest version. Then this presses again, as a person would, at most twice.
+ */
+async function press(page: Page, button: Locator, form?: Locator) {
+  for (let tries = 0; ; tries++) {
+    if (form && !(await form.evaluate((f: HTMLFormElement) => f.checkValidity()))) return void (await button.click()); // The browser holds it back.
+    const reply = page.waitForResponse(r => r.request().method() === 'POST' && /\/commands$/.test(r.url()), { timeout: 15_000 });
+    await button.click();
+    const answer = await reply;
+    if (answer.status() !== 409 || tries === 2 || !outdated.test(await answer.text())) return;
+    const refresh = form?.getByRole('button', { name: 'Refresh record', exact: true });
+    const newest = page.waitForResponse(r => r.request().method() === 'GET' && r.ok() && /\/records\//.test(r.url()), { timeout: 15_000 });
+    if (refresh) await refresh.click();
+    else await page.reload();
+    await newest;
+    await expect(button).toBeEnabled();
+  }
+}
+
 /** Takes one release step from the Releases screen. */
 export async function decide(page: Page, action: string, fill?: (dialog: Locator) => Promise<unknown>) {
   await navigate(page, 'Releases');
-  await page.getByRole('button', { name: action, exact: true }).click();
-  if (action === 'Evaluate') return void (await expect(page.getByText(/^Evaluated: /).first()).toBeVisible());
+  const button = page.getByRole('button', { name: action, exact: true });
+  if (action === 'Evaluate') {
+    await press(page, button);
+    return void (await expect(page.getByText(/^Evaluated: /).first()).toBeVisible());
+  }
+  await button.click();
   const dialog = page.getByRole('dialog', { name: action });
   if (fill) await fill(dialog);
   await dialog.getByRole('button', { name: action, exact: true }).click();
@@ -106,7 +131,7 @@ export async function onSlot(page: Page, action: string, fill?: (form: Locator) 
   await page.getByRole('button', { name: action, exact: true }).click();
   const form = page.getByRole('form', { name: action, exact: true });
   if (fill) await fill(form);
-  await form.getByRole('button', { name: action, exact: true }).click();
+  await press(page, form.getByRole('button', { name: action, exact: true }), form);
 }
 
 export type DefectOptions = { title: string; severity?: string; priority?: string; build?: RegExp };
@@ -131,7 +156,7 @@ export async function onDefect(page: Page, title: string, action: string, fill?:
   await dialog.getByRole('button', { name: action, exact: true }).click();
   const form = dialog.getByRole('form', { name: action, exact: true });
   if (fill) await fill(form);
-  await form.getByRole('button', { name: action, exact: true }).click();
+  await press(page, form.getByRole('button', { name: action, exact: true }), form);
   await expect.poll(async () => !(await dialog.isVisible()) || (await form.getByRole('alert').isVisible())).toBe(true);
   return dialog;
 }

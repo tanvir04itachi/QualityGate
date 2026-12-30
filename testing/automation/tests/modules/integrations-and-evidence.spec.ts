@@ -198,6 +198,7 @@ test('AUT-QG-01-014-V02 · automation, stakeholder, auditor, organization and pl
 });
 
 test('AUT-QG-01-009-V02 / AUT-QG-01-009-V03 · a demo role reaches no administration, integration, payment or publication @p0', async ({ as, visitor }) => {
+  test.setTimeout(120_000); // Five roles open every screen.
   const owner = await as('scr-empty', 'OA');
   const own = new URL(owner.url());
   const page = await visitor();

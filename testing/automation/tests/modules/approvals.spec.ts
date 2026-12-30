@@ -191,8 +191,10 @@ test('AUT-QG-13-007-V01 · a delegate decides for one role until it ends, and se
   let dialog = await lend(manager, /^DEV2 fixture/, 2); // Nobody lends a role they do not hold.
   await expect(dialog.getByRole('alert')).toBeVisible();
   await close(dialog);
-  dialog = await lend(manager, /^RM fixture/, 2, 'RM');
-  await expect(dialog.getByRole('alert')).toHaveText('Delegate to another project member.');
+  await manager.getByRole('button', { name: 'Create record', exact: true }).click(); // The form never offers yourself.
+  dialog = manager.getByRole('dialog');
+  await expect(dialog.getByRole('option', { name: /^DEV2 fixture/ })).toHaveCount(1);
+  await expect(dialog.getByRole('option', { name: /^RM fixture/ })).toHaveCount(0);
   await close(dialog);
   await expect(await lend(lead, /^DEV2 fixture/, 2)).toBeHidden();
   await expect(await lend(lead, /^DEV fixture/, 2)).toBeHidden();

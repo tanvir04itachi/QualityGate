@@ -26,6 +26,9 @@ These counts use the broad run and subsequent focused runs. Each cell gives pass
 | `workbook-0926689e63` | The two failures and the organization test, twice each | 4 passed, 2 failed | — | — |
 | `workbook-223b3ced1e` | Release journey and organization test, twice each | 4 passed | — | — |
 | `workbook-c5b9629886` | Release phase test | 1 passed | — | — |
+| `workbook-ff2c4a1930` | Whole suite, owner decisions build | 283 passed, 6 failed | — | — |
+| `workbook-8b241350d7` | Whole suite after test corrections | 286 passed, 3 failed | — | — |
+| `workbook-b01f65acc7`, `workbook-c2c7413667` | The three failures, twice | 3 passed each | — | — |
 
 The known limitations run used 36 complete and 57 partial variants. Its three WebKit failures passed after fixes. See the [known limitations pass](limitations-pass.md).
 

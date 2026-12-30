@@ -1,8 +1,9 @@
 'use client';
-import { ReactNode, useId, useState } from 'react';
+import { ReactNode, useContext, useId, useState } from 'react';
 import { human, RecordItem } from '../features/config';
 import { useAll, useApi } from '../services/query';
 import { Checklist } from './Checklist';
+import { Me } from './Reference';
 import { RuleBuilder } from './RuleBuilder';
 
 type Select = { kind: string; states?: string[]; category?: string };
@@ -210,11 +211,14 @@ export function membersWith(rows: Member[] | undefined, roles: string[]) {
   return [...found.values()];
 }
 
-function People({ project, spec, field, initial, label, required, action }: FieldProps & { spec: { as: string; roles: string[]; hint?: string } }) {
+function People({ project, kind, spec, field, initial, item, label, required, action }: FieldProps & { spec: { as: string; roles: string[]; hint?: string } }) {
   const directory = useApi<Member[]>(`projects/${project}/directory`, 60000);
   const [ids, setIds] = useState<string[]>(initial[field] || []);
+  const me = useContext(Me);
   if (directory.error) return <p role="alert">{label}: {directory.error.message}</p>;
-  const rows = membersWith(directory.data, spec.roles);
+  // The server refuses a delegation to yourself, and a handover to the developer who already has the defect.
+  const excluded = field === 'delegateId' ? me : kind === 'defects' && action === 'reassign' ? item?.data.assigneeId : undefined;
+  const rows = membersWith(directory.data, spec.roles).filter(m => m.id !== excluded);
   if (spec.as === 'people') return <Checklist legend={label} name={field} items={rows.map(m => ({ id: m.id, label: m.name, detail: m.roles.join(', ') }))} value={ids} onChange={setIds} empty={directory.data ? 'No member has a matching role.' : 'Loading…'} />;
   const value = initial[field];
   return (
