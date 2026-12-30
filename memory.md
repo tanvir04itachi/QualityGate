@@ -101,5 +101,5 @@ Full browser suite: 435 of 438 checks passed: Chromium 146 of 146, Firefox 146 o
 ## Open work
 
 - Finish the eight partial smoke variants and remaining P0 workflows, then continue the workbook in priority order. Use the expected result, actor, fixture, and dependency noted for each row.
-- Review the [known limitations](docs/quality/known-limitations.md). KL-03, KL-08, KL-09 and KL-10 are fixed. The stakeholder access decision (KL-05) is open.
+- Review the [known limitations](docs/quality/known-limitations.md). KL-03, KL-08, KL-09 and KL-10 are fixed. KL-05 is settled: the owner decided on 2026-12-30 that stakeholders see summaries and reports only.
 - Close the remaining developer evidence items and obtain independent owner QA before a release decision. Hosted behavior and real SMTP delivery remain unverified.
