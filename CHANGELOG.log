@@ -907,3 +907,56 @@ M  .gitignore
 D  frontend/AGENTS.md
 D  frontend/next-env.d.ts
 
+2026-12-30T08:41:59+00:00  Git commit 09612813fb42d30d49c65dfa5e5f4dfb120a0fb8
+feat: keep approval history names, add draft release scope and close remaining workflow gaps
+M	.gitignore
+M	backend/src/modules/auth.controller.ts
+M	backend/src/modules/catalog.ts
+M	backend/src/modules/insights.controller.ts
+M	backend/src/modules/notifications.ts
+M	backend/src/modules/project.controller.ts
+M	backend/src/modules/workflow.service.ts
+M	backend/test/db/api.db.spec.ts
+A	backend/test/db/browser-fixtures.ts
+M	backend/test/db/journey.ts
+M	backend/test/db/p0-identity.db.spec.ts
+A	backend/test/db/p1-insights-notifications.db.spec.ts
+M	backend/test/db/p1-release-collaboration.db.spec.ts
+M	docs/api/openapi.json
+M	docs/implementation-progress/requirements.csv
+M	docs/quality/automation-implementation-register.csv
+M	docs/quality/known-limitations.md
+M	docs/quality/qa-handoff.md
+D	frontend/next-env.d.ts
+M	frontend/src/app/page.tsx
+M	frontend/src/app/style.css
+M	frontend/src/components/Fields.tsx
+M	frontend/src/components/Reference.tsx
+M	frontend/src/features/Account.tsx
+M	frontend/src/features/Inbox.tsx
+M	frontend/src/features/RecordView.tsx
+M	frontend/src/features/Releases.tsx
+M	frontend/src/features/Reports.tsx
+M	frontend/src/features/Runner.tsx
+M	frontend/src/features/config.ts
+M	frontend/src/services/time.ts
+A	memory.md
+A	scripts/audit_browser_workbook.py
+A	scripts/browser_run_summary.py
+M	testing/automation/README.md
+A	testing/automation/fixtures/actors.ts
+M	testing/automation/playwright.config.ts
+A	testing/automation/run-developer.mjs
+M	testing/automation/tests/modules/auth-002.spec.ts
+M	testing/automation/tests/modules/auth-004.spec.ts
+M	testing/automation/tests/modules/auth-009.spec.ts
+M	testing/automation/tests/modules/design-records.spec.ts
+A	testing/automation/tests/modules/insights.spec.ts
+A	testing/automation/tests/modules/release-journey.spec.ts
+A	testing/automation/tests/modules/release-readiness.spec.ts
+A	testing/automation/tests/modules/report-import.spec.ts
+A	testing/automation/tests/modules/workbook-smoke.spec.ts
+A	testing/automation/tests/roles/tenant-scope.spec.ts
+A	testing/reports/developer/browser-workbook.md
+A	testing/reports/developer/gap-closure.md
+
