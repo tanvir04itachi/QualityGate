@@ -1027,3 +1027,8 @@ A	testing/reports/developer/limitations-pass.md
 M  docs/quality/known-limitations.md
 M  memory.md
 
+2026-12-30T10:41:15+00:00  Git commit e569189d4d3e7c8477da3082dae7288fa98353ea
+docs: record stakeholder access decision (KL-05)
+M	docs/quality/known-limitations.md
+M	memory.md
+
