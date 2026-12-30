@@ -8,7 +8,7 @@ import { createProject } from './project';
 import { seedWorkspace } from '../../src/modules/workspaces/seed';
 import { Workspace, many } from './workspace';
 
-const workflows = ['eligible', 'separation', 'deployment', 'draft', 'invalid', 'reject', 'freeze', 'notices', 'revoked', 'results', 'trace', 'regression', 'audit', 'availability', 'signed-result', 'signed-defect', 'signoff', 'blank'];
+const workflows = ['eligible', 'separation', 'deployment', 'draft', 'invalid', 'reject', 'freeze', 'notices', 'revoked', 'results', 'trace', 'regression', 'audit', 'availability', 'signed-result', 'signed-defect', 'signoff', 'blank', 'lifecycle', 'transitions', 'filters', 'refresh', 'switcher', 'keyboard'];
 
 async function main() {
   const password = process.env.QG_QA_PASSWORD;
@@ -135,6 +135,31 @@ async function main() {
             grants: { create: { projectId: j.w.id, role: 'AU' } },
           } });
           j.w.people.AU = auditor.id;
+        }
+        if (scenario === 'transitions') {
+          // One defect parked in each state, so every role's visible actions can be read without changing it.
+          const states = ['New', 'Triaged', 'Assigned', 'In Progress', 'Fixed', 'Ready for Retest', 'Verified', 'Closed', 'Reopened', 'Deferred', 'Rejected', 'Duplicate'];
+          for (const state of states) {
+            const defect = await create(j.w, 'QA', 'defects', 'Defect in ' + state, { notes: 'State fixture', severity: 'Minor', priority: 'P3', buildId: j.build.id });
+            const data = { ...(defect.data as Record<string, string>), assigneeId: j.w.people.DEV, fixerId: j.w.people.DEV };
+            await db.item.update({ where: { id: defect.id }, data: { state, data } });
+          }
+        }
+        if (scenario === 'filters') {
+          const second = await create(j.w, 'DEV', 'builds', 'RC2');
+          await act(j.w, 'DEV', second.id, 'deploy', { environmentId: j.env.id });
+          await j.extraSlot({}, second.id);
+          await create(j.w, 'PM', 'environments', 'Unused');
+          await create(j.w, 'QA', 'defects', 'Receipt shows markup', { severity: 'Minor', priority: 'P3', notes: 'Comment fixture', buildId: j.build.id });
+        }
+        if (scenario === 'switcher') {
+          const other = await journey('Second');
+          await db.organization.update({ where: { id: j.w.orgId }, data: { name: 'First organization' } });
+          await db.organization.update({ where: { id: other.w.orgId }, data: { name: 'Second organization' } });
+          await db.user.update({ where: { id: j.w.people.QA }, data: { name: 'Shared tester' } });
+          await db.membership.create({ data: { orgId: other.w.orgId, userId: j.w.people.QA } });
+          await db.membership.create({ data: { orgId: other.w.orgId, userId: j.w.people.PM, admin: true } });
+          await db.grant.create({ data: { projectId: other.w.id, userId: j.w.people.QA, role: 'QA' } });
         }
         if (scenario === 'invalid') {
           await create(j.w, 'DEV', 'builds', 'Undeployed RC2');

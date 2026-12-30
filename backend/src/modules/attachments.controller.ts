@@ -1,4 +1,5 @@
 import { BadRequestException, Body, ConflictException, Controller, ForbiddenException, Get, NotFoundException, Param, ParseUUIDPipe, Post, Req, Res, ServiceUnavailableException, UseGuards } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -55,7 +56,8 @@ export class AttachmentsController {
     return this.db.attachment.findMany({ where: { projectId: p, itemId: id, removedAt: null }, orderBy: { createdAt: 'asc' }, select: { id: true, name: true, mime: true, size: true, sha256: true, uploaderId: true, createdAt: true } });
   }
 
-  @Post('records/:kind/:id/attachments') async upload(@Param('projectId', ParseUUIDPipe) p: string, @Param('kind') kind: string, @Param('id', ParseUUIDPipe) id: string, @Body() raw: unknown, @Req() r: ActorRequest) {
+  // NFR-04: uploads are limited more strictly than other requests.
+  @Post('records/:kind/:id/attachments') @Throttle({ default: { limit: 30, ttl: 60000 } }) async upload(@Param('projectId', ParseUUIDPipe) p: string, @Param('kind') kind: string, @Param('id', ParseUUIDPipe) id: string, @Body() raw: unknown, @Req() r: ActorRequest) {
     const cfg = enabled();
     const v = parse(z.strictObject({ name: title, content: z.string().min(1).max(Math.ceil(cfg.ATTACHMENT_MAX_BYTES * 1.37) + 8) }), raw);
     const c = await scope(this.db, p, r.actor.id);

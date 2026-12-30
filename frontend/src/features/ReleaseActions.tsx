@@ -1,5 +1,5 @@
 'use client';
-import { useRef, useState } from 'react';
+import { createContext, useContext, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Reference } from '../components/Reference';
@@ -57,6 +57,9 @@ export function blockedReason(action: string, approval: Approval, actor: string,
   return null;
 }
 
+/** DEMO-06: true inside a fictional demo workspace. */
+export const DemoWorkspace = createContext(false);
+
 type Props = { project: string; release: RecordItem; approval: Approval; report: Report | null; roles: string[]; actor: string; /** Show only these commands. */ only?: string[] };
 
 export function ReleaseActions({ project, release, approval, report, roles, actor, only }: Props) {
@@ -64,6 +67,7 @@ export function ReleaseActions({ project, release, approval, report, roles, acto
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const dialog = useRef<HTMLDialogElement>(null);
+  const demo = useContext(DemoWorkspace);
   const d = release.data;
   const build = useApi<RecordItem>(d.buildId ? `projects/${project}/records/builds/${d.buildId}` : null, 60000);
   const delegations = useApi<{ items: RecordItem[] }>(`projects/${project}/records/delegations?state=Active&limit=100`, 60000);
@@ -134,6 +138,7 @@ export function ReleaseActions({ project, release, approval, report, roles, acto
         ) : action && (
           <>
             <p>{consequence[action]}</p>
+            {demo && action === 'deploy' && <p className="notice">This is a fictional demo. No real deployment takes place.</p>}
             {decisions.includes(action) && (
               <dl className="context">
                 <div><dt>Candidate build</dt><dd><Reference project={project} kind="builds" id={d.buildId} /></dd></div>

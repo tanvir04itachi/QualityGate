@@ -18,6 +18,7 @@ import { Overview } from '../features/Overview';
 import { Platform } from '../features/Platform';
 import { Policies } from '../features/Policies';
 import { Records } from '../features/Records';
+import { DemoWorkspace } from '../features/ReleaseActions';
 import { Releases } from '../features/Releases';
 import { Reports } from '../features/Reports';
 import { Runner } from '../features/Runner';
@@ -292,7 +293,7 @@ function Workspace() {
             </label>
           )}
           {error && <p role="alert">{error}</p>}
-          {screen()}
+          <DemoWorkspace.Provider value={!!org?.demoExpiresAt}>{screen()}</DemoWorkspace.Provider>
         </div>
       </section>
     </main>

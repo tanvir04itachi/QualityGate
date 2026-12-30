@@ -21,8 +21,11 @@ These counts use the broad run and subsequent focused runs. Each cell gives pass
 | `workbook-0c3c274dea` | Corrected Overview selector | 1 passed | 1 passed | 1 passed |
 | `workbook-682ed4877c` | Whole suite, 2026-12-30 build | 121 passed | 121 passed | 119 passed, 2 failed |
 | `workbook-003c8907e0` | The two WebKit failures, one worker | — | — | 2 passed |
+| `workbook-af6d932a6b` | Whole suite, known limitations pass | 146 passed | 146 passed | 143 passed, 3 failed |
 
-The last two runs cover the current build. Using the latest result for each check, all 121 checks passed in each browser. **All 31 complete variants passed in all three browsers**, and the 47 partial variants passed the assertions they currently implement. The whole suite has not had a single clean run, because the two WebKit checks timed out in the full run and passed on rerun. The [2026-12-30 report](gap-closure.md) describes both.
+The last run used 36 complete and 57 partial variants. Its three WebKit failures passed after fixes. See the [known limitations pass](limitations-pass.md).
+
+For the two runs before it, using the latest result for each check, all 121 checks passed in each browser. **All 31 complete variants passed in all three browsers**, and the 47 partial variants passed the assertions they currently implement. The whole suite has not had a single clean run, because the two WebKit checks timed out in the full run and passed on rerun. The [2026-12-30 report](gap-closure.md) describes both.
 
 ## Findings
 

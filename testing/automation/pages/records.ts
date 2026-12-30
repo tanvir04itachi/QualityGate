@@ -7,11 +7,12 @@ export class Repository{
   await this.page.getByRole('button',{name:title,exact:true}).click();await expect(this.dialog).toBeVisible();
  }
  get dialog(){return this.page.getByRole('dialog');}
- async create(values:Record<string,string>){
+ async create(values:Record<string,string|RegExp>){
   await navigate(this.page,this.view);await this.page.getByRole('button',{name:'Create record'}).click();
   for(const [key,value] of Object.entries(values)){
    const field=this.dialog.getByLabel(key,{exact:true});const tag=await field.evaluate(el=>el.tagName);
-   if(tag==='SELECT')await field.selectOption({label:value});else await field.fill(value);
+   const label=typeof value==='string'?value:(await field.getByRole('option').filter({hasText:value}).first().innerText()).trim();
+   if(tag==='SELECT')await field.selectOption({label});else await field.fill(label);
   }
   await this.dialog.getByRole('button',{name:'Create record'}).click();await expect(this.dialog).toBeHidden();
  }

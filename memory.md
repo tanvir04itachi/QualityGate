@@ -53,21 +53,21 @@ The table maps each SRS functional requirement group to its main implementation 
 | `FR-05-01`–`FR-05-07` | Test plans, scope and risk | [Projects](backend/src/modules/project.controller.ts), [Insights](backend/src/modules/insights.controller.ts) | [Test design](frontend/src/features/TestDesign.tsx), [Record view](frontend/src/features/RecordView.tsx) | 7 passed |
 | `FR-06-01`–`FR-06-10` | Suites, versioned test cases, case import and archiving | [Workflow](backend/src/modules/workflow.service.ts), [Case imports](backend/src/modules/imports.controller.ts) | [Test design](frontend/src/features/TestDesign.tsx), [Record view](frontend/src/features/RecordView.tsx) | 10 passed |
 | `FR-07-01`–`FR-07-10` | Cycles, assignments, attempts, results and evidence | [Execution](backend/src/modules/executions.controller.ts), [Attachments](backend/src/modules/attachments.controller.ts) | [Runner](frontend/src/features/Runner.tsx), [Bulk actions](frontend/src/features/Bulk.tsx), [Evidence](frontend/src/features/Evidence.tsx) | 10 passed |
-| `FR-08-01`–`FR-08-09` | Defect tracking, lifecycle, assignment and retest | [Projects](backend/src/modules/project.controller.ts), [Workflow](backend/src/modules/workflow.service.ts) | [Defects](frontend/src/features/Defects.tsx), [Record view](frontend/src/features/RecordView.tsx) | 8 passed, `FR-08-03` partial |
+| `FR-08-01`–`FR-08-09` | Defect tracking, lifecycle, assignment and retest | [Projects](backend/src/modules/project.controller.ts), [Workflow](backend/src/modules/workflow.service.ts) | [Defects](frontend/src/features/Defects.tsx), [Record view](frontend/src/features/RecordView.tsx) | 9 passed |
 | `FR-09-01`–`FR-09-06` | Traceability matrix, evidence status and exports | [Insights](backend/src/modules/insights.controller.ts), [Exports](backend/src/modules/exports.controller.ts) | [Traceability](frontend/src/features/Trace.tsx) | 6 passed |
 | `FR-10-01`–`FR-10-07` | Environments, build registration and deployment availability | [Projects](backend/src/modules/project.controller.ts), [Deployments](backend/src/modules/deployments.ts), [Integrations](backend/src/modules/integrations.controller.ts) | [Record view](frontend/src/features/RecordView.tsx) | 7 passed |
-| `FR-11-01`–`FR-11-09` | Release lifecycle, frozen baselines and candidate comparison | [Workflow](backend/src/modules/workflow.service.ts), [Insights](backend/src/modules/insights.controller.ts) | [Releases](frontend/src/features/Releases.tsx), [Baseline form](frontend/src/features/BaselineForm.tsx), [Comparison](frontend/src/features/CompareReleases.tsx) | 8 passed, `FR-11-04` partial |
+| `FR-11-01`–`FR-11-09` | Release lifecycle, frozen baselines and candidate comparison | [Workflow](backend/src/modules/workflow.service.ts), [Insights](backend/src/modules/insights.controller.ts) | [Releases](frontend/src/features/Releases.tsx), [Baseline form](frontend/src/features/BaselineForm.tsx), [Comparison](frontend/src/features/CompareReleases.tsx) | 9 passed |
 | `FR-12-01`–`FR-12-11` | Versioned policies, gate evaluation and readiness | [Policy](backend/src/modules/policy.ts), [Evaluations](backend/src/modules/evaluations.ts), [Readiness](backend/src/modules/readiness.ts) | [Policies](frontend/src/features/Policies.tsx), [Gates](frontend/src/features/Gates.tsx) | 11 passed |
-| `FR-13-01`–`FR-13-08` | Sign-off, authorization, decision history and invalidation | [Projects](backend/src/modules/project.controller.ts), [Decisions](backend/src/modules/decisions.ts) | [Approvals](frontend/src/features/Approvals.tsx), [Release actions](frontend/src/features/ReleaseActions.tsx) | 7 passed, `FR-13-07` partial |
+| `FR-13-01`–`FR-13-08` | Sign-off, authorization, decision history and invalidation | [Projects](backend/src/modules/project.controller.ts), [Decisions](backend/src/modules/decisions.ts) | [Approvals](frontend/src/features/Approvals.tsx), [Release actions](frontend/src/features/ReleaseActions.tsx) | 8 passed |
 | `FR-14-01`–`FR-14-06` | Regression impact and suggested cases | [Regression](backend/src/modules/regression.controller.ts) | [Impact](frontend/src/features/Impact.tsx) | 6 passed |
 | `FR-15-01`–`FR-15-08` | Test result ingestion, case mapping and automation results | [Integrations](backend/src/modules/integrations.controller.ts), [Report parsers](backend/src/modules/imports.ts) | [Automation](frontend/src/features/Automation.tsx), [Run results](frontend/src/features/RunResults.tsx) | 8 passed |
-| `FR-16-01`–`FR-16-08` | Dashboards, reporting, exports and public snapshots | [Insights](backend/src/modules/insights.controller.ts), [Exports](backend/src/modules/exports.controller.ts), [Public reports](backend/src/modules/public.controller.ts) | [Reports](frontend/src/features/Reports.tsx), [Overview](frontend/src/features/Overview.tsx) | 7 passed, `FR-16-02` partial |
-| `FR-17-01`–`FR-17-06` | In-app notifications and comments | [Projects](backend/src/modules/project.controller.ts), [Notifications](backend/src/modules/notifications.ts) | [Inbox](frontend/src/features/Inbox.tsx), [Comments](frontend/src/features/Comments.tsx) | 4 passed, `FR-17-02` and `FR-17-03` partial |
+| `FR-16-01`–`FR-16-08` | Dashboards, reporting, exports and public snapshots | [Insights](backend/src/modules/insights.controller.ts), [Exports](backend/src/modules/exports.controller.ts), [Public reports](backend/src/modules/public.controller.ts) | [Reports](frontend/src/features/Reports.tsx), [Overview](frontend/src/features/Overview.tsx) | 8 passed |
+| `FR-17-01`–`FR-17-06` | In-app notifications and comments | [Projects](backend/src/modules/project.controller.ts), [Notifications](backend/src/modules/notifications.ts) | [Inbox](frontend/src/features/Inbox.tsx), [Comments](frontend/src/features/Comments.tsx) | 6 passed |
 | `FR-18-01`–`FR-18-06` | Audit events, scoped history and audit exports | [Projects](backend/src/modules/project.controller.ts), [Exports](backend/src/modules/exports.controller.ts), [Audit migration](backend/prisma/migrations/202612260003_backend_completion/migration.sql) | [Audit](frontend/src/features/Audit.tsx) | 6 passed |
 
 The tracker marks the frontend as not applicable for `FR-02-05`, `FR-10-07`, `FR-12-07`, `FR-15-04`, `FR-15-08`, `FR-18-01`, `FR-18-02`, and `FR-18-05`. The backend and database are marked implemented for each. Shared persistence is defined by the [Prisma schema](backend/prisma/schema.prisma). The [requirements tracker](docs/implementation-progress/requirements.csv) retains the individual acceptance criteria, implementation states, test references, and verification notes.
 
-The 2026-12-30 verification passed both builds, lint, typechecks, 31 unit tests and the OpenAPI check. Of 235 database tests, 232 passed in the full run and the other three passed on rerun. See the [latest developer report](testing/reports/developer/gap-closure.md).
+The latest 2026-12-30 verification passed both builds, lint, typechecks, 31 unit tests, 245 database tests and the OpenAPI check. See the [latest developer report](testing/reports/developer/limitations-pass.md).
 
 The 2026-12-29 verification recorded successful backend and frontend builds, 31 backend unit tests, 222 database checks, a current OpenAPI contract, and 66 release-journey API response checks. Details and build references are in the [developer workflow report](testing/reports/developer/documented-workflows.md).
 
@@ -75,11 +75,11 @@ The 2026-12-29 verification recorded successful backend and frontend builds, 31 
 
 | Area | Developer-verified IDs | Partial IDs | Pending IDs |
 | --- | --- | --- | --- |
-| Business rules | `BR-01`–`BR-22`, `BR-25` | `BR-23`–`BR-24` | — |
-| Nonfunctional | `NFR-01`, `NFR-06`, `NFR-14` | `NFR-03`–`NFR-04`, `NFR-09`–`NFR-10`, `NFR-17`, `NFR-19`–`NFR-20` | `NFR-02`, `NFR-05`, `NFR-07`–`NFR-08`, `NFR-11`–`NFR-13`, `NFR-15`–`NFR-16`, `NFR-18`, `NFR-21`–`NFR-22` |
-| Demo | — | `DEMO-01`, `DEMO-03`, `DEMO-05`–`DEMO-06` | `DEMO-02`, `DEMO-04`, `DEMO-07`–`DEMO-09` |
-| Acceptance | `AT-01`–`AT-35`, `AT-38`–`AT-40`, `AT-42`–`AT-45` | `AT-36`, `AT-37`, `AT-41` | — |
-| End-to-end | `E2E-02`–`E2E-06`, `E2E-09`–`E2E-11`, `E2E-14` | `E2E-01`, `E2E-07`–`E2E-08`, `E2E-12`–`E2E-13`, `E2E-15` | — |
+| Business rules | `BR-01`–`BR-22`, `BR-24`–`BR-25` | `BR-23` | — |
+| Nonfunctional | `NFR-01`, `NFR-03`–`NFR-06`, `NFR-11`–`NFR-12`, `NFR-14`, `NFR-16`, `NFR-18`–`NFR-20`, `NFR-22` | `NFR-02`, `NFR-08`–`NFR-10`, `NFR-13`, `NFR-15`, `NFR-17` | `NFR-07`, `NFR-21` |
+| Demo | `DEMO-01`–`DEMO-06`, `DEMO-09` | `DEMO-08` | `DEMO-07` |
+| Acceptance | `AT-01`–`AT-45` | — | — |
+| End-to-end | `E2E-02`–`E2E-15` | `E2E-01` | — |
 
 ## Application milestones
 
@@ -94,12 +94,12 @@ The 2026-12-29 verification recorded successful backend and frontend builds, 31 
 
 ## Playwright workbook checkpoint
 
-All 356 variants across 188 groups were audited. **31 variants have complete browser scripts (8.7%)**, 47 have partial scripts, and 278 still require scripts. All 22 planned smoke variants have a script, with 14 complete and eight partial. Added isolated fixtures and browser checks for protected gates, sign-off and authorization, evidence changes, tenant scoping, report import and traceability, and extended existing identity and design tests.
+All 356 variants across 188 groups were audited. **36 variants have complete browser scripts (10.1%)**, 57 have partial scripts, and 263 still require scripts. All 22 planned smoke variants have a script, with 14 complete and eight partial.
 
-Across the broad and focused developer runs, **all 31 complete variants passed in Chromium, Firefox and WebKit**. The 47 partial variants also passed the assertions they currently implement. Two WebKit checks timed out in the full run and passed on rerun. The [automation register](docs/quality/automation-implementation-register.csv) records each variant's implementation and dependencies. The [browser workbook report](testing/reports/developer/browser-workbook.md) records run IDs, failures and reproduction steps. The [QA handoff](docs/quality/qa-handoff.md) describes independent execution. The owner's execution results are still **Not Run**.
+Full browser suite: 435 of 438 checks passed: Chromium 146 of 146, Firefox 146 of 146, WebKit 143 of 146. The three WebKit failures passed after fixes. The [automation register](docs/quality/automation-implementation-register.csv) records each variant's implementation and dependencies. The [browser workbook report](testing/reports/developer/browser-workbook.md) records run IDs and earlier failures. The [QA handoff](docs/quality/qa-handoff.md) describes independent execution. The owner's execution results are still **Not Run**.
 
 ## Open work
 
 - Finish the eight partial smoke variants and remaining P0 workflows, then continue the workbook in priority order. Use the expected result, actor, fixture, and dependency noted for each row.
-- Review the [known limitations](docs/quality/known-limitations.md). KL-08, KL-09 and KL-10 are fixed and await owner confirmation. The Prisma upgrade (KL-03) and the stakeholder access decision (KL-05) are open.
+- Review the [known limitations](docs/quality/known-limitations.md). KL-03, KL-08, KL-09 and KL-10 are fixed. The stakeholder access decision (KL-05) is open.
 - Close the remaining developer evidence items and obtain independent owner QA before a release decision. Hosted behavior and real SMTP delivery remain unverified.

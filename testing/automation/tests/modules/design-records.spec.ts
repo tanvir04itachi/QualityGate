@@ -2,6 +2,8 @@ import {test,expect,type Locator} from '@playwright/test';
 import {randomUUID} from 'node:crypto';
 import {login,navigate} from '../../fixtures/workspace';
 import {Repository} from '../../pages/records';
+// Tracing two open windows stalls WebKit. Failures still keep a screenshot.
+test.use({trace:'off'});
 test('AUT-QG-04-001-V01 · distinct draft requirement identities @smoke @modules @m04',async({page})=>{
  await login(page,'PM');const repo=new Repository(page,'Requirements'),keys=[];
  const moduleName='Workbook module '+randomUUID();

@@ -960,3 +960,34 @@ A	testing/automation/tests/roles/tenant-scope.spec.ts
 A	testing/reports/developer/browser-workbook.md
 A	testing/reports/developer/gap-closure.md
 
+2026-12-30T10:37:56+00:00  Close the known limitations pass: duplicate saves, session races, page headers, upload limits, dependency advisories and developer evidence
+M  backend/jest.db.config.cjs
+M  backend/package-lock.json
+M  backend/package.json
+M  backend/src/modules/attachments.controller.ts
+M  backend/src/modules/auth.controller.ts
+M  backend/test/db/browser-fixtures.ts
+A  backend/test/db/limits.db.spec.ts
+M  backend/test/db/setup.ts
+A  backend/test/db/teardown.ts
+M  docs/implementation-progress/requirements.csv
+M  docs/quality/automation-implementation-register.csv
+M  docs/quality/known-limitations.md
+M  docs/quality/qa-handoff.md
+M  frontend/next.config.ts
+M  frontend/src/app/page.tsx
+M  frontend/src/features/ReleaseActions.tsx
+M  frontend/src/services/api.ts
+M  memory.md
+M  scripts/audit_browser_workbook.py
+A  testing/automation/fixtures/steps.ts
+M  testing/automation/pages/records.ts
+A  testing/automation/tests/modules/demo.spec.ts
+M  testing/automation/tests/modules/design-records.spec.ts
+A  testing/automation/tests/modules/interruptions.spec.ts
+A  testing/automation/tests/modules/keyboard.spec.ts
+A  testing/automation/tests/modules/lifecycle.spec.ts
+A  testing/automation/tests/modules/screen-rules.spec.ts
+M  testing/reports/developer/browser-workbook.md
+A  testing/reports/developer/limitations-pass.md
+

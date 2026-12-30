@@ -121,7 +121,9 @@ export class AuthController {
       const org=await tx.organization.findFirst({where:{...accessible(req.actor.id),demoExpiresAt:{gt:new Date()}}});
       if(!org)throw new ForbiddenException();
       const grant=await tx.grant.findFirstOrThrow({where:{role,project:{orgId:org.id},user:{memberships:{some:{orgId:org.id,active:true}}}}});
-      await tx.session.delete({where:{id:req.sid}});return this.issue(tx,grant.userId);
+      // Renewed by a parallel request since the guard ran: the client repeats this with the current session.
+      if(!(await tx.session.deleteMany({where:{id:req.sid}})).count)throw new UnauthorizedException('Session expired.');
+      return this.issue(tx,grant.userId);
     });this.attach(res,s);return {ok:true};
   }
   @Get('me') @UseGuards(SessionGuard) async me(@Req() req:ActorRequest,@Query() raw:unknown={}){
