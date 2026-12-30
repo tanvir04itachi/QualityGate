@@ -1249,3 +1249,18 @@ M  testing/postman/collections/15-automation-results.postman_collection.json
 2026-12-30T15:42:54+00:00  Archive the test folder after its last use in the Postman test case collection
 M  testing/postman/collections/09-test-cases.postman_collection.json
 
+2026-12-30T15:43:22+00:00  Git commit 097816b54d89386b1081e11a58f5b28eaa83eba5
+test: complete the Postman collections for every route and record action
+M	testing/postman/README.md
+M	testing/postman/collections/04-organization-and-members.postman_collection.json
+M	testing/postman/collections/06-projects-and-modules.postman_collection.json
+M	testing/postman/collections/07-requirements.postman_collection.json
+M	testing/postman/collections/08-test-plans.postman_collection.json
+M	testing/postman/collections/09-test-cases.postman_collection.json
+M	testing/postman/collections/11-builds-and-environments.postman_collection.json
+M	testing/postman/collections/13-defects.postman_collection.json
+M	testing/postman/collections/14-releases-and-gates.postman_collection.json
+M	testing/postman/collections/15-automation-results.postman_collection.json
+M	testing/postman/collections/23-public-reports.postman_collection.json
+M	testing/postman/run.mjs
+
