@@ -1264,3 +1264,15 @@ M	testing/postman/collections/15-automation-results.postman_collection.json
 M	testing/postman/collections/23-public-reports.postman_collection.json
 M	testing/postman/run.mjs
 
+2026-12-30T17:27:19+00:00  Git commit 733ee09cf2ae24b0c97902229c2fafdc4d925f18
+feat: hand over defects that are in progress or fixed
+M	backend/src/modules/workflow.service.ts
+M	backend/test/db/p0-design-execution.db.spec.ts
+M	docs/quality/known-limitations.md
+M	frontend/src/features/config.ts
+M	memory.md
+M	testing/automation/tests/modules/defects.spec.ts
+M	testing/automation/tests/modules/screen-rules.spec.ts
+M	testing/postman/collections/04-organization-and-members.postman_collection.json
+M	testing/reports/developer/workbook-completion.md
+
