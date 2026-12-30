@@ -8,7 +8,7 @@ const button = (page: Page, name: string) => page.getByRole('button', { name, ex
 
 /** §6.2, read from the SRS rather than from the application's own action list. Reassign is the owner's addition (KL-11). */
 const moves = ['Triage', 'Assign', 'Reassign', 'Reject', 'Mark as duplicate', 'Defer', 'Start', 'Fix', 'Request retest', 'Verify', 'Close', 'Reopen'];
-const lead: Record<string, string[]> = { New: ['Triage'], Triaged: ['Assign', 'Reject', 'Mark as duplicate', 'Defer'], Assigned: ['Reassign'], Reopened: ['Assign'], Rejected: ['Triage'], Deferred: ['Triage'], Duplicate: ['Triage'] };
+const lead: Record<string, string[]> = { New: ['Triage'], Triaged: ['Assign', 'Reject', 'Mark as duplicate', 'Defer'], Assigned: ['Reassign'], 'In Progress': ['Reassign'], Fixed: ['Reassign'], Reopened: ['Assign'], Rejected: ['Triage'], Deferred: ['Triage'], Duplicate: ['Triage'] };
 const tester: Record<string, string[]> = { 'Ready for Retest': ['Verify', 'Reopen'], Verified: ['Close', 'Reopen'], Closed: ['Reopen'] };
 const permitted: Record<string, Record<string, string[]>> = {
   PM: lead,

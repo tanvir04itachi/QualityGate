@@ -830,11 +830,15 @@ export class WorkflowService {
           d.assigneeId = await member(c, v.assigneeId, ['DEV']);
           break;
         case 'reassign':
-          // KL-11, owner decision: work not yet started can go to another developer, for example when the present one is suspended.
-          allow(['Assigned'], ['PM', 'QL'], 'Assigned');
+          // KL-11, owner decision: open work can go to another developer, for example when the present one is suspended.
+          allow(['Assigned', 'In Progress', 'Fixed'], ['PM', 'QL'], 'Assigned');
           check(v.assigneeId !== d.assigneeId, 'Choose another developer.');
           d.assigneeId = await member(c, v.assigneeId, ['DEV']);
           d.reason = reason();
+          // The next developer starts again, so an earlier fix no longer counts. It stays in the history.
+          delete d.fixedBuildId;
+          delete d.fixerId;
+          delete d.fixNotes;
           break;
         case 'start':
         case 'fix':

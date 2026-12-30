@@ -101,6 +101,6 @@ The latest full Chromium run passed 286 of 289 checks. The three failures were t
 ## Open work
 
 - Browser checks run in Chromium only, by owner decision (KL-14). The automation register gives the reason for each of the 31 partial and two unscripted variants.
-- KL-11 to KL-13 record the owner's decisions of 2026-12-30: an assigned defect can be handed to another developer, an active plan is not revised, and the delegation form leaves out the person delegating. A defect in In Progress or Fixed still waits for its developer.
+- KL-11 to KL-13 record the owner's decisions of 2026-12-30: a defect in Assigned, In Progress or Fixed can be handed to another developer and returns to Assigned, an active plan is not revised, and the delegation form leaves out the person delegating.
 - Review the [known limitations](docs/quality/known-limitations.md). KL-03, KL-08, KL-09 and KL-10 are fixed. KL-05 is settled: the owner decided on 2026-12-30 that stakeholders see summaries and reports only.
 - Close the remaining developer evidence items and obtain independent owner QA before a release decision. Hosted behavior and real SMTP delivery remain unverified.

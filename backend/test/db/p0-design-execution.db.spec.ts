@@ -252,7 +252,7 @@ describe('Execution', () => {
 describe('Defects', () => {
   it('FR-08-03 / §6.2 allows only the listed defect transitions', () =>
     matrix('defects', {
-      New: ['triage'], Triaged: ['assign', 'reject', 'duplicate', 'defer'], Assigned: ['start', 'reassign'], 'In Progress': ['fix'], Fixed: ['request-retest'], 'Ready for Retest': ['verify', 'reopen'],
+      New: ['triage'], Triaged: ['assign', 'reject', 'duplicate', 'defer'], Assigned: ['start', 'reassign'], 'In Progress': ['fix', 'reassign'], Fixed: ['request-retest', 'reassign'], 'Ready for Retest': ['verify', 'reopen'],
       Verified: ['close', 'reopen'], Closed: ['reopen'], Reopened: ['assign'], Rejected: ['triage'], Deferred: ['triage'], Duplicate: ['triage'],
     }, ['triage', 'assign', 'reassign', 'reject', 'duplicate', 'defer', 'start', 'fix', 'request-retest', 'verify', 'reopen', 'close'],
     async w => ({ severity: 'Minor', priority: 'P2', assigneeId: w.people.DEV }), { notes: 'x', reviewDate: '2027-01-01' }));
@@ -293,6 +293,33 @@ describe('Defects', () => {
     expect(await db.notice.count({ where: { userId: second, targetId: bug.id, category: 'assignment' } })).toBe(1);
     await db.user.update({ where: { id: j.w.people.DEV }, data: { active: true } });
     await refused(j.w, 'DEV', bug.id, 'start', {}, /assigned developer/);
+  });
+
+  it.each(['In Progress', 'Fixed'])('FR-08-04 / KL-11 a defect in %s goes back to Assigned with the next developer and without the earlier fix', async from => {
+    const j = await journey();
+    await alsoGrant(j.w, 'RM', 'DEV');
+    const second = j.w.people.RM;
+    const bug = await create(j.w, 'QA', 'defects', 'Handover', { severity: 'Minor', priority: 'P2', notes: 'x', buildId: j.build.id });
+    await act(j.w, 'PM', bug.id, 'triage');
+    await act(j.w, 'PM', bug.id, 'assign', { assigneeId: j.w.people.DEV });
+    await act(j.w, 'DEV', bug.id, 'start');
+    if (from === 'Fixed') await act(j.w, 'DEV', bug.id, 'fix', { buildId: j.build.id, notes: 'First fix' });
+    const to = { assigneeId: second, notes: 'Suspended' };
+    for (const role of ['DEV', 'QA', 'RM']) await refused(j.w, role, bug.id, 'reassign', to, /role/);
+    await refused(j.w, 'PM', bug.id, 'reassign', { assigneeId: second }, /reason/);
+    await refused(j.w, 'PM', bug.id, 'reassign', { ...to, assigneeId: j.w.people.DEV }, /another developer/);
+    await db.user.update({ where: { id: j.w.people.DEV }, data: { active: false } });
+    const moved = await act(j.w, 'PM', bug.id, 'reassign', to);
+    expect(moved).toMatchObject({ state: 'Assigned', data: { assigneeId: second, reason: 'Suspended' } });
+    for (const field of ['fixedBuildId', 'fixerId', 'fixNotes']) expect(moved.data).not.toHaveProperty(field);
+    const versions = await db.version.findMany({ where: { itemId: bug.id }, orderBy: { revision: 'asc' } });
+    expect(versions.map(v => v.action)).toEqual(['Created', 'triage', 'assign', 'start', ...(from === 'Fixed' ? ['fix'] : []), 'reassign']);
+    if (from === 'Fixed') expect(JSON.stringify(versions.at(-2))).toContain('First fix');
+    expect(await db.notice.count({ where: { userId: second, targetId: bug.id, category: 'assignment' } })).toBe(1);
+    await db.user.update({ where: { id: j.w.people.DEV }, data: { active: true } });
+    await refused(j.w, 'DEV', bug.id, 'start', {}, /assigned developer/);
+    await act(j.w, 'RM', bug.id, 'start');
+    expect(await act(j.w, 'RM', bug.id, 'fix', { buildId: j.build.id, notes: 'Second fix' })).toMatchObject({ state: 'Fixed', data: { fixerId: second, fixNotes: 'Second fix' } });
   });
 
   it('FR-08-05 / FR-08-06 / AT-13 needs a complete fix and independent evidence; a failed retest reopens and still blocks', async () => {

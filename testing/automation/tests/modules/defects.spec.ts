@@ -47,7 +47,7 @@ async function fixed(lead: Page, developer: Page, title: string, build: RegExp) 
 }
 
 test('AUT-QG-08-003-V01 / AUT-QG-08-004-V01 / AUT-QG-08-004-V02 / AUT-QG-08-006-V03 / AUT-QG-08-002-V01 · a defect goes from report to closed through the right people @p0', async ({ as }) => {
-  test.setTimeout(150_000);
+  test.setTimeout(210_000);
   const [tester, manager, developer, second, lead] = [await as('run-flow', 'QA'), await as('run-flow', 'PM'), await as('run-flow', 'DEV'), await as('run-flow', 'DEV2'), await as('run-flow', 'QL')];
   const title = 'Checkout total differs';
   await addCycle(lead, 'First candidate', [{ title: 'Failing check', dataset: 'one' }, { title: 'Second failing check', dataset: 'two' }]);
@@ -100,6 +100,20 @@ test('AUT-QG-08-003-V01 / AUT-QG-08-004-V01 / AUT-QG-08-004-V02 / AUT-QG-08-006-
   await without(second, title, ['Start', 'Fix', 'Request retest']);
   await onDefect(developer, title, 'Start');
   await without(second, title, ['Fix']);
+  // Work that has begun, and a finished fix, can go to another developer too. Both start again from Assigned.
+  await onDefect(manager, title, 'Reassign', both(assignee(/^DEV2 fixture/), notes('DEV is suspended')));
+  await defectState(manager, title, 'Assigned');
+  await without(developer, title, ['Start', 'Fix']);
+  await onDefect(second, title, 'Start');
+  await onDefect(second, title, 'Fix', both(pick('Candidate build', /RC1/), notes('Interim correction')));
+  await defectState(second, title, 'Fixed');
+  await onDefect(manager, title, 'Reassign', both(assignee(/^DEV fixture/), notes('DEV is back')));
+  await defectState(manager, title, 'Assigned');
+  dialog = await openDefect(manager, title);
+  await expect(dialog.locator('dl').first()).toContainText('DEV is back');
+  await expect(dialog.locator('dl').first()).not.toContainText('Interim correction');
+  await dialog.getByRole('button', { name: 'Close dialog' }).click();
+  await onDefect(developer, title, 'Start');
   await addBuild(developer, 'RC2');
   dialog = await openDefect(developer, title);
   await dialog.getByRole('button', { name: 'Fix', exact: true }).click();
@@ -129,7 +143,7 @@ test('AUT-QG-08-003-V01 / AUT-QG-08-004-V01 / AUT-QG-08-004-V02 / AUT-QG-08-006-
   dialog = await openDefect(tester, title);
   for (const text of ['Checkout correction', 'RC2', 'DEV fixture', 'Total is right on RC2']) await expect(dialog.locator('dl').first()).toContainText(text);
   await dialog.getByRole('button', { name: 'Close dialog' }).click();
-  await history(tester, title, ['Created', 'link-attempt', 'link-release', 'triage', 'assign', 'reassign', 'start', 'fix', 'request-retest', 'verify', 'close']);
+  await history(tester, title, ['Created', 'link-attempt', 'link-release', 'triage', 'assign', 'reassign', 'start', 'reassign', 'start', 'fix', 'reassign', 'start', 'fix', 'request-retest', 'verify', 'close']);
   await openSlot(tester, 'Failing check');
   await expect(attempts(tester)).toContainText(/Failed.*Total is 10/s);
 });

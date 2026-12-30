@@ -43,7 +43,7 @@ Both failures were in the tests. The organization test and the release journey s
 
 ## Owner decisions, 2026-12-30
 
-- A PM or QL can hand a defect in **Assigned** to another active developer, with a reason (KL-11).
+- A PM or QL can hand a defect in **Assigned**, **In Progress** or **Fixed** to another active developer, with a reason. It returns to Assigned (KL-11).
 - An active test plan is not revised. New scope needs a new approved plan (KL-12).
 - The delegation form no longer lists the person who is delegating (KL-13).
 - Browser checks run in Chromium only. Firefox and WebKit are left out, and NFR-10 stays Partial (KL-14).
