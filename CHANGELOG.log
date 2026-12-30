@@ -991,3 +991,35 @@ A  testing/automation/tests/modules/screen-rules.spec.ts
 M  testing/reports/developer/browser-workbook.md
 A  testing/reports/developer/limitations-pass.md
 
+2026-12-30T10:38:01+00:00  Git commit 90ac1c35c3ee192b158fe6d095e39fa33cb27bfe
+fix: prevent duplicate saves and session races, harden limits and close known limitations
+M	backend/jest.db.config.cjs
+M	backend/package-lock.json
+M	backend/package.json
+M	backend/src/modules/attachments.controller.ts
+M	backend/src/modules/auth.controller.ts
+M	backend/test/db/browser-fixtures.ts
+A	backend/test/db/limits.db.spec.ts
+M	backend/test/db/setup.ts
+A	backend/test/db/teardown.ts
+M	docs/implementation-progress/requirements.csv
+M	docs/quality/automation-implementation-register.csv
+M	docs/quality/known-limitations.md
+M	docs/quality/qa-handoff.md
+M	frontend/next.config.ts
+M	frontend/src/app/page.tsx
+M	frontend/src/features/ReleaseActions.tsx
+M	frontend/src/services/api.ts
+M	memory.md
+M	scripts/audit_browser_workbook.py
+A	testing/automation/fixtures/steps.ts
+M	testing/automation/pages/records.ts
+A	testing/automation/tests/modules/demo.spec.ts
+M	testing/automation/tests/modules/design-records.spec.ts
+A	testing/automation/tests/modules/interruptions.spec.ts
+A	testing/automation/tests/modules/keyboard.spec.ts
+A	testing/automation/tests/modules/lifecycle.spec.ts
+A	testing/automation/tests/modules/screen-rules.spec.ts
+M	testing/reports/developer/browser-workbook.md
+A	testing/reports/developer/limitations-pass.md
+
